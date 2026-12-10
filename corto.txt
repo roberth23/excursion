@@ -1,1 +1,70 @@
-SCR-20261123-izgw.png
+Fecha	ID de mensaje	Asunto	Evento	De (dirección de encabezado)	De (sobre)	Para (sobre)	Propietario	Recursos	Información de la aplicación del actor	Información de red	Delegado	Dominio	Hash del archivo adjunto	Nombre del archivo adjunto	Familia de malware de archivos adjuntos	Dirección IP	Identificador de sesión del dispositivo	Tipo de cliente	De (nombre de encabezado)	Modo Confidencial	Dominio de enlace	Dominio SPF	Dominio DKIM	Fuente de tráfico	Clasificación como spam	Motivo de la clasificación como spam	Geolocalización	ID de proyecto OAuth	URL de enlace de destino	Hash de archivos adjuntos de destino	Nombres de archivos adjuntos de destino	Familia de malware de archivos adjuntos de destino	ID de unidad de destino	Por un agente	Información de agente	Usuario aprobado
+2026-12-10T10:26:21-03:00	<E1xbeA5-00000009y3S-4Afp@hosting10518.dedicados.cl>	Mail delivery failed: returning message to sender	Se ha recibido	mailer-daemon@hosting10518.dedicados.cl		hflores@southwind.cl.test-google-a.com	hflores@southwind.cl.test-google-a.com	"{
+  "Recursos": [{
+    "ID de recurso": "\u003cE1xbeA5-00000009y3S-4Afp@hosting10518.dedicados.cl\u003e",
+    "Título del recurso": "Mail delivery failed: returning message to sender",
+    "Tipo de recurso": "Correo electrónico",
+    "Relación del recurso": "GMAIL_PRIMARY",
+    "Datos del propietario": {
+      "Tipo de propietario": "Usuario",
+      "Identidad del propietario": [{
+        "Identidad del usuario": {
+          "Correo electrónico del usuario": "hflores@southwind.cl",
+          "ID de usuario": "1opuj5n2mmde5m"
+        }
+      }]
+    }
+  }]
+}"		"{
+  "Información de red": {
+    "ASN de IP": "265839",
+    "Código de subdivisión": "CL-RM",
+    "Código regional": "CL"
+  }
+}"		southwind.cl				201.148.105.18			Mail Delivery System	Desactivado	cmfchilecl.com	hosting10518.dedicados.cl		Externo	Limpio	Predeterminado	CL	0.0						false		false
+2026-12-10T09:23:02-03:00	<6b1a9979.c095c47d.324d0a.5be8.GMR@mx.google.com>	Delivery Status Notification (Failure)	Se ha recibido	mailer-daemon@googlemail.com		sfuentes@southwind.cl.test-google-a.com	sfuentes@southwind.cl.test-google-a.com	"{
+  "Recursos": [{
+    "ID de recurso": "\u003c6b1a9979.c095c47d.324d0a.5be8.GMR@mx.google.com\u003e",
+    "Título del recurso": "Delivery Status Notification (Failure)",
+    "Tipo de recurso": "Correo electrónico",
+    "Relación del recurso": "GMAIL_PRIMARY",
+    "Datos del propietario": {
+      "Tipo de propietario": "Usuario",
+      "Identidad del propietario": [{
+        "Identidad del usuario": {
+          "Correo electrónico del usuario": "sfuentes@southwind.cl",
+          "ID de usuario": "1x0gk373zqdsbu"
+        }
+      }]
+    }
+  }]
+}"		"{
+  "Información de red": {
+    "ASN de IP": "265839",
+    "Código de subdivisión": "CL-RM",
+    "Código regional": "CL"
+  }
+}"		southwind.cl	53f8dda136f73dc690d8e82b9e5ff20420f576e6876d327eb63f02b6ecb123dd	icon.png		201.148.105.18			Mail Delivery Subsystem	Desactivado		hosting10518.dedicados.cl	southwind.cl, googlemail.com	Externo	Limpio	Predeterminado	CL	0.0						false		false
+2026-12-09T13:09:00-03:00	<6b1979c9.068b64f0.2443d3.cdab.GMR@mx.google.com>	Delivery Status Notification (Failure)	Se ha recibido	mailer-daemon@googlemail.com		valentina@southwind.cl.test-google-a.com	valentina@southwind.cl.test-google-a.com	"{
+  "Recursos": [{
+    "ID de recurso": "\u003c6b1979c9.068b64f0.2443d3.cdab.GMR@mx.google.com\u003e",
+    "Título del recurso": "Delivery Status Notification (Failure)",
+    "Tipo de recurso": "Correo electrónico",
+    "Relación del recurso": "GMAIL_PRIMARY",
+    "Datos del propietario": {
+      "Tipo de propietario": "Usuario",
+      "Identidad del propietario": [{
+        "Identidad del usuario": {
+          "Correo electrónico del usuario": "valentina@southwind.cl",
+          "ID de usuario": "2p2csry1gnqpqj"
+        }
+      }]
+    }
+  }]
+}"		"{
+  "Información de red": {
+    "ASN de IP": "265839",
+    "Código de subdivisión": "CL-RM",
+    "Código regional": "CL"
+  }
+}"		southwind.cl	53f8dda136f73dc690d8e82b9e5ff20420f576e6876d327eb63f02b6ecb123dd	icon.png		201.148.105.18			Mail Delivery Subsystem	Desactivado		hosting10518.dedicados.cl	southwind.cl, googlemail.com	Externo	Limpio	Predeterminado	CL	0.0						false		false
