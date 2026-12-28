@@ -1,189 +1,25 @@
-Read skill `python-fact-grounded-coding`
-Completed with input: {"skill":"python-fact-grounded-coding"}
+Con Apple Silicon hay que construir para la arquitectura del cluster, y no para la del Mac, o los nodos no podrán correr la imagen. Los pasos, en orden:
 
-Revisaré el flujo de descarga y parsing, junto con el registro del worker y la plantilla del Job. Después aplicaré el cambio solo en `main_v4.py` y probaré los casos solicitados.
+1. Confirma la arquitectura de los nodos (debe decir `amd64`):
 
-Read , lines 1 to 250
-Completed with input: {
-  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4/src/main_v4.py",
-  "view_range": [
-    1,
-    250
-  ]
-}
-
-Read , lines 251 to 550
-Completed with input: {
-  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4/src/main_v4.py",
-  "view_range": [
-    251,
-    550
-  ]
-}
-
-Read , lines 551 to 806
-Completed with input: {
-  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4/src/main_v4.py",
-  "view_range": [
-    551,
-    806
-  ]
-}
-
-Find files matching `**/{worker_v4.py,template_v4.yaml}`
-
-Ran terminal command: git status --short; git rev-parse --show-toplevel
-Tool execution failed with exit code 128
-
-Search for `ingest_history_listener_v4|last_processed_file|last_processed_arrival|row_cou...`
-
-Read 
-Completed with input: {
-  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4/jobs/template_v4.yaml"
-}
-
-Ran terminal command: cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4 && git status --short && git rev-parse --show-toplevel
-
-Search for `FDESGLOS|FNOVPUNT|HEADER_FLG|multi_record|row_count`
-
-Search Tools
-
-Read , lines 190 to 365
-Completed with input: {
-  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4/src/worker_v4.py",
-  "view_range": [
-    190,
-    365
-  ]
-}
-
-Search for `FDESGLOS|FNOVPUNT|multi_record|header_flg|HEADER_FLG`
-
-Ran terminal command: cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener && git status --short -- loy-sfc-listener-v4/src/main_v4.py loy-sfc-listener-v4/src/worker_v4.py loy-sfc-listener-v4/jobs/template_v4.yaml
-
-El worker registra éxito y actualiza los marcadores, pero también puede borrar datos antes de crear el Job si detecta un reproceso; ese riesgo no se puede eliminar modificando solo `main_v4.py`. Implementaré la protección en el Job y verificaré por separado esa limitación y `row_count`.
-
-Edit 
-
-Edit 
-
-La validación ya está situada antes de cualquier parser o postproceso; el `.gz` de cero bytes se intercepta antes de descomprimirlo. Ahora ejecutaré pruebas locales con SFTP y BigQuery sustituidos por dobles, incluyendo los modos binario y multirregistro.
-
-Ran terminal command: python3 /Users/rolrodrigueza/.copilot/session-state/d62835a2-51b9-4339-b107-511ad824d37d/files/test_empty_sfc.py
-
-pylanceFileSyntaxErrors
-Completed with input: {
-  "fileUri": "file:///Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4/src/main_v4.py",
-  "workspaceRoot": "/Users/rolrodrigueza/Documents/repos/Listeners"
-}
-
-Ran terminal command: cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener && git --no-pager diff --check && git --no-pager diff -- loy-sfc-listener-v4/src/main_v4.py
-
-Implementado únicamente en `main_v4.py`. No se hizo commit ni push.
-
-**Limitaciones importantes:**
-
-- En `worker_v4.py`, un reproceso puede ejecutar `DELETE` **antes** de crear el Job. El cambio solicitado no puede impedirlo sin modificar el worker.
-- Con Job `succeeded`, el worker hace ACK, intenta registrar el éxito y actualizar los marcadores. Estas operaciones pueden fallar y solo se registran en el log. `row_count` queda **NULL**, no 0: el worker no recibe ese dato del Job.
-- La plantilla `template_v4.yaml` usa `imagePullPolicy: Always` y tag `latest`.
-
-### Pruebas locales
-
-Se sustituyeron SFTP y BigQuery por dobles; no se ejecutaron contra servicios reales.
-
-```text
---- gz_0_bytes: exit code 0 ---
-########### Ingest CL SFC v4.0 Start ###########
-Interface: TEST
-File:      input.20261012.gz
-Date:      2026-10-12
-TEST [CL] input.20261012.gz: .gz de 0 bytes; archivo vacío, no se carga nada a BigQuery
-
---- solo_cabecera: exit code 0 ---
-########### Ingest CL SFC v4.0 Start ###########
-Interface: TEST
-File:      input.20261012
-Date:      2026-10-12
-Renombrado: input.20261012 → TEST.20261012
-TEST [CL] input.20261012: sin líneas de datos; archivo vacío, no se carga nada a BigQuery
-
---- sin_cabecera_0_lineas: exit code 0 ---
-########### Ingest CL SFC v4.0 Start ###########
-Interface: TEST
-File:      input.20261012
-Date:      2026-10-12
-Renombrado: input.20261012 → TEST.20261012
-TEST [CL] input.20261012: sin líneas con contenido; archivo vacío, no se carga nada a BigQuery
-
---- archivo_normal: exit code 0 ---
-########### Ingest CL SFC v4.0 Start ###########
-Interface: TEST
-File:      input.20261012
-Date:      2026-10-12
-Renombrado: input.20261012 → TEST.20261012
-TEST: unicode_fix
-Fixing unicode...
-Unicode fix done
-TEST: parser_interface
-Parsed exitosamente: TEST.20261012.csv
-TEST: encrypt
-TEST: LDN/RAW load
-########### Ingest CL SFC v4.0 Finished ###########
+```
+kubectl get nodes -o jsonpath='{.items[*].status.nodeInfo.architecture}'
 ```
 
-También pasaron pruebas de espacios en blanco, gzip válido vacío, gzip corrupto, modos binario y delimitado, FNOVPUNT y FDESGLOS. Pylance no encontró errores de sintaxis.
+2. Entra a la carpeta del repo que tiene el `Dockerfile.main`:
 
-### Diff
-
-```diff
-diff --git a/loy-sfc-listener-v4/src/main_v4.py b/loy-sfc-listener-v4/src/main_v4.py
-index 259cc57..452aee4 100644
---- a/loy-sfc-listener-v4/src/main_v4.py
-+++ b/loy-sfc-listener-v4/src/main_v4.py
-@@ -303,6 +303,8 @@ def unzip_file(interface_sfc):
-         localpath_file = f"{path_out}{filename_input}"
-         if not os.path.isfile(localpath_file):
-             raise FileNotFoundError(f"Error: {localpath_file} no existe")
-+        if os.path.getsize(localpath_file) == 0:
-+            exit_empty_file(".gz de 0 bytes")
-         print("Descomprimiendo archivo...")
-         with gzip.open(localpath_file, 'rb') as f_in, open(expected_path, 'wb') as f_out:
-             shutil.copyfileobj(f_in, f_out)
-@@ -314,6 +316,20 @@ def unzip_file(interface_sfc):
-             shutil.move(downloaded_path, expected_path)
-             print(f"Renombrado: {filename_input} → {expected_name}")
- 
-+def exit_empty_file(reason):
-+    print(f"{interface_input} [{country}] {filename_input}: {reason}; "
-+          "archivo vacío, no se carga nada a BigQuery")
-+    sys.exit(0)
-+
-+def check_empty_file(interface_sfc, header_flg=False):
-+    year, month, day = str(ldate)[0:4], str(ldate)[5:7], str(ldate)[8:10]
-+    path = f"{get_work_path(interface_sfc)}{interface_sfc}.{year}{month}{day}"
-+    with open(path, 'rb') as infile:
-+        if header_flg:
-+            next(infile, None)
-+        if not any(line.strip() for line in infile):
-+            exit_empty_file("sin líneas de datos" if header_flg else "sin líneas con contenido")
-+
- def decode_comp3(raw_bytes):
-     """Decodifica packed-decimal COBOL (COMP-3): último nibble = signo."""
-     digits = ''.join(f'{b >> 4:x}{b & 0xf:x}' for b in raw_bytes)
-@@ -791,6 +807,7 @@ if cfg['post_process'] and cfg['post_process'] not in POST_PROCESS:
- if cfg['parser_mode'] == 'multi_record':
-     sftp_to_local(interface_input)
-     unzip_file(interface_input)
-+    check_empty_file(interface_input)
-     split_multi_record(interface_input, cfg['options'])
-     for part_name in cfg['options']['parts'].values():
-         process_part(list(load_layout_from_bq(part_name)), cfg)
-@@ -800,6 +817,7 @@ else:
-         params[0] = interface_input   # carpeta de trabajo propia (varias interfaces comparten layout)
-     sftp_to_local(params[0])
-     unzip_file(params[0])
-+    check_empty_file(params[0], params[4])
-     process_part(params, cfg)
- 
- print(f"########### Ingest {country} SFC v4.0 Finished ###########")
 ```
+cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4
+```
+
+3. Construye la imagen de prueba para amd64:
+
+```
+docker buildx build --platform linux/amd64 -f Dockerfile.main -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test --push .
+```
+
+Con `--push` construye y sube en un solo paso, así que no hace falta un `docker push` aparte. Requiere Docker Desktop abierto. Si pide permisos, repite el comando con `sudo` delante. Si da error de autenticación con `gcr.io`, corre una vez `gcloud auth configure-docker` y vuelve a lanzar el paso 3.
+
+Si en el paso 1 sale otra cosa que no sea `amd64` (por ejemplo `arm64`), no sigas y pásame la salida.
+
+Cuando el paso 3 termine sin errores, avísame. Falta tu `jobs/template_v4.yaml` de producción para armar los Jobs de prueba.
