@@ -1,1 +1,28 @@
-kubectl delete job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing --ignore-not-found
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl delete job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing --ignore-not-found
+job.batch "loy-sfc-v4-recevenr-b7550213-pe-2026-12-22" deleted
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
+
+
+
+----
+
+se creo de nuevo no entiendo en serio sera que estamos fallando en el nombre o algo asi?
+
+loy-sfc-v4-recevenr-b7550213-pe-2026-12-22-mnk9m
+
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % python3 purgar.py                                                                
+pasada 1: pulled=0 ack=0 total=0
+pasada 2: pulled=0 ack=0 total=0
+pasada 3: pulled=0 ack=0 total=0
+pasada 4: pulled=0 ack=0 total=0
+pasada 5: pulled=0 ack=0 total=0
+pasada 6: pulled=0 ack=0 total=0
+pasada 7: pulled=0 ack=0 total=0
+pasada 8: pulled=0 ack=0 total=0
+pasada 9: pulled=0 ack=0 total=0
+pasada 10: pulled=0 ack=0 total=0
+pasada 11: pulled=0 ack=0 total=0
+pasada 12: pulled=0 ack=0 total=0
+pasada 13: pulled=0 ack=0 total=0
+pasada 14: pulled=0 ack=0 total=0
+pasada 15: pulled=0 ack=0 total=0
