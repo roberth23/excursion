@@ -1,25 +1,40 @@
-Con Apple Silicon hay que construir para la arquitectura del cluster, y no para la del Mac, o los nodos no podrán correr la imagen. Los pasos, en orden:
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl get nodes -o jsonpath='{.items[*].status.nodeInfo.architecture}'
+amd64%                                                                                                                  rolrodrigueza@CLDPGD2Y4JNF49 ~ % cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4
 
-1. Confirma la arquitectura de los nodos (debe decir `amd64`):
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx build --platform linux/amd64 -f Dockerfile.main -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test --push .
 
-```
-kubectl get nodes -o jsonpath='{.items[*].status.nodeInfo.architecture}'
-```
-
-2. Entra a la carpeta del repo que tiene el `Dockerfile.main`:
-
-```
-cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4
-```
-
-3. Construye la imagen de prueba para amd64:
-
-```
-docker buildx build --platform linux/amd64 -f Dockerfile.main -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test --push .
-```
-
-Con `--push` construye y sube en un solo paso, así que no hace falta un `docker push` aparte. Requiere Docker Desktop abierto. Si pide permisos, repite el comando con `sudo` delante. Si da error de autenticación con `gcr.io`, corre una vez `gcloud auth configure-docker` y vuelve a lanzar el paso 3.
-
-Si en el paso 1 sale otra cosa que no sea `amd64` (por ejemplo `arm64`), no sigas y pásame la salida.
-
-Cuando el paso 3 termine sin errores, avísame. Falta tu `jobs/template_v4.yaml` de producción para armar los Jobs de prueba.
+[+] Building 59.3s (13/13) FINISHED                                                                                                                                   docker:desktop-linuxx
+ => [internal] load build definition from Dockerfile.main                                                                                                                             0.0ss
+ => => transferring dockerfile: 708B                                                                                                                                                  0.0ss
+ => [internal] load metadata for docker.io/library/python:3.11-slim                                                                                                                   1.9ss
+ => [internal] load .dockerignore                                                                                                                                                     0.0ss
+ => => transferring context: 2B                                                                                                                                                       0.0ss
+ => [1/7] FROM docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d                                                             1.9ss
+ => => resolve docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d                                                             0.0ss
+ => => sha256:7a9bf31d92e4e884b31aaca3ee393a5834749402763a21e6ed0c800942078362 249B / 249B                                                                                            0.1ss
+ => => sha256:7185a4d195e361e7f1d5acf50b3d8d71fb67acae068306c9451bcf83bf0070b9 14.47MB / 14.47MB                                                                                      0.7ss
+ => => sha256:86423b4976c1c001619261c55b7618b3d35c8b12f45c03e758396a8621a20c9a 1.25MB / 1.25MB                                                                                        0.7ss
+ => => sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b 29.93MB / 29.93MB                                                                                      1.3ss
+ => => extracting sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b                                                                                             0.4ss
+ => => extracting sha256:86423b4976c1c001619261c55b7618b3d35c8b12f45c03e758396a8621a20c9a                                                                                             0.0ss
+ => => extracting sha256:7185a4d195e361e7f1d5acf50b3d8d71fb67acae068306c9451bcf83bf0070b9                                                                                             0.2ss
+ => => extracting sha256:7a9bf31d92e4e884b31aaca3ee393a5834749402763a21e6ed0c800942078362                                                                                             0.0ss
+ => [internal] load build context                                                                                                                                                     0.0ss
+ => => transferring context: 39.55kB                                                                                                                                                  0.0ss
+ => [2/7] WORKDIR /app                                                                                                                                                                0.2ss
+ => [3/7] RUN apt-get update && apt-get install -y --no-install-recommends     gcc     libffi-dev     && rm -rf /var/lib/apt/lists/*                                                 10.0ss
+ => [4/7] COPY requirements.main.txt .                                                                                                                                                0.0s 
+ => [5/7] RUN pip install --no-cache-dir -r requirements.main.txt                                                                                                                    20.6s 
+ => [6/7] COPY src/main_v4.py .                                                                                                                                                       0.0s 
+ => [7/7] COPY src/utils/ utils/                                                                                                                                                      0.0s 
+ => exporting to image                                                                                                                                                               24.6s 
+ => => exporting layers                                                                                                                                                               6.9s 
+ => => exporting manifest sha256:9dd2e56d4a6a78969984df7369877b00baae1f9605df116aa35e85b825ab8052                                                                                     0.0s 
+ => => exporting config sha256:72c75347bd3535e1a697a394018d04ceb526bc216a829f82c1acdd64f0e2882c                                                                                       0.0s 
+ => => exporting attestation manifest sha256:30d33ead1369b315e4e8b7883e57b1c51058888943b6520ca6a0b8ed0b7d41a4                                                                         0.0s
+ => => exporting manifest list sha256:2238d12cfe4f9993abf9a8b34802b917c3f107b8dc17cc8eeed0c062a0c9fb6a                                                                                0.0s
+ => => naming to gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test                                                                                                                0.0s
+ => => pushing layers                                                                                                                                                                14.2s
+ => => pushing manifest for gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test@sha256:2238d12cfe4f9993abf9a8b34802b917c3f107b8dc17cc8eeed0c062a0c9fb6a                             3.3s
+ => [auth] fif-loy-cross-development/gcr.io/loy_sfc_v4_main:pull fif-loy-cross-development/loy_sfc_v4_main:pull,push token for gcr.io                                                 0.0s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % 
