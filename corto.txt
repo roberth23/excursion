@@ -1,199 +1,22 @@
-## CARGA DE CANJES DE SODIMAC, QUE SUPLEN EL PROBLEMA DE LA CONCILIACION.
-/*
-FECHA DESDE PARA SUPLIR INFO: 2023-03-28
-FECHA HASTA PARA SUPLIR INFO: POR CONFIRMAR hasta que la conciliacion venga corregida. Gabriel Gazul tendrá esta fecha.
-
-10008801	SODIMAC	2023-03-28
-*/
-
-declare canal int64;
-declare fecha_desde date;
-set canal = 10008801; -- SODIMAC
---set fecha_desde = '2023-04-01'; -- FECHA INICIAL EN CASO DE REPROCESO.
-set fecha_desde = date_sub(current_date(),interval 30 day);
-
---create or replace table `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity_his` partition by redemption_date cluster by bu_channel_id as
---truncate table `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity_his`
---delete from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity_his` where bu_channel_id = canal;
-
-merge `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` a
-using (
-
-  with canjdiar_sfc as (
-    select
-      lk.num_doc as num_doc,
-      lk.codcuent as codcuent,
-      coalesce(cli.cust_key_id,lk.corr_doc) as cust_key_id,
-      cast(cli.cust_type_id as int64) as cust_type_id,
-      cli.cat_cust_name as cat_cust_name,
-      cli.cust_active_cmr_flg as cust_active_cmr_flg,
-      cli.cust_active_deb_flg as cust_active_deb_flg,
-      cli.cust_active_omp_flg as cust_active_omp_flg,
-      safe_cast(trim(substr(salida,4,6)) as int64) as numsolic, -- numero solicitud canje secuencial por cuenta.
-      safe_cast(trim(substr(salida,193,2)) as int64) as codesta,
-      safe_cast(trim(substr(salida,162,13)) as int64) as puntotpr, --puntos canje
-      safe.parse_date('%Y%m%d',trim(substr(salida,521,8))) as feculest, --contra fectrx (fecha_trx) .RES
-      safe_cast(trim(substr(salida,462,15)) as int64) as codprove,-- contra codproveedor (cod_proveedor) .RES
-      safe_cast(TRIM(SUBSTR(SALIDA,116,20)) as int64) as cod_premio,
-      TRIM(SUBSTR(SALIDA,136,20)) as desc_premio,
-      safe_cast(trim(substr(trim(substr(salida,195,250)),8,6)) as int64) as codlocal, -- contra local (cod_local) .RES
-      safe_cast(trim(substr(trim(substr(salida,195,250)),171,6)) as int64) as numterminalcaja, -- contra terminal (cod_caja) .RES
-      safe_cast(trim(substr(trim(substr(salida,195,250)),185,8)) as int64) as numsecue, --contra numbol (num_boleta) .RES
-      trim(substr(salida,543,24)) as numrefop -- id unico canje
-      , cast(cli.cat_cust_category_booster as numeric) booster
-    from `fif-loy-cl-datalake-prod.raw_loy_cl_sfc_prd.b7543504_canjdiar_0015` canj
-    left join `fif-loy-cl-datalake-prod.trf_loy_cl_master_prd.lk_sfc_ldr` lk on canj.codcuent = lk.codcuent
-    left join `fif-loy-cl-datalake-prod.trf_loy_cl_prd.clients_entity` cli on cli.cust_id = lk.num_doc and cli.partition_date >= fecha_desde and cli.partition_date = canj.file_date 
-    where TIPDETAL = 'C'
-    and safe_cast(trim(substr(salida,462,15)) as int64) = canal --codprove
-    --and safe_cast(trim(substr(salida,193,2)) as int64) = 8 -- canjes
-    and canj.file_date >= fecha_desde
-    qualify row_number() over(partition by codcuent,numsolic order by feculest desc) = 1
-  )
-
-
-,info_premios as (
-  select distinct
-  bu_channel_id as cod_proveedor,
-  bu_channel_name as desc_proveedor,
-  award_cd as cod_premio,
-  award_desc as desc_premio,
-  price_type_desc as tipo_precio,
-  redemption_full_price_ccy_amt as precio_omp,
-  redemption_disct_price_ccy_amt as precio_cmr,
-  umbrella_desc as paraguas,
-  campaign_desc as campana,
-  subcampaign_desc as subcampana,
-  initial_valid_date as inicio_vigencia,
-  final_valid_date as fin_vigencia,
-  from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.ent_sfc_products`
+with sfc as (
+  select
+    trim(substr(salida,543,24)) as numrefop,
+    safe_cast(trim(substr(salida,162,13)) as int64) as puntotpr
+  from `fif-loy-cl-datalake-prod.raw_loy_cl_sfc_prd.b7543504_canjdiar_0015`
+  where TIPDETAL = 'C'
+    and safe_cast(trim(substr(salida,462,15)) as int64) = 10008801
+    and safe_cast(trim(substr(salida,193,2)) as int64) = 8
+  qualify row_number() over(partition by trim(substr(salida,543,24)) order by file_date desc) = 1
 )
-
--- redemption_key: hash de la llave unica de canje (7 campos), se agrega al final
--- para que "insert row" (que empareja por posicion) calce con la columna nueva
--- agregada al final de la tabla via alter table.
-SELECT *,
-  to_hex(sha256(concat(
-    ifnull(cast(cust_id as string),''), '|',
-    ifnull(cast(redemption_id as string),''), '|',
-    ifnull(cast(bu_channel_id as string),''), '|',
-    ifnull(cast(bu_seller_name as string),''), '|',
-    ifnull(cast(bu_seller_type as string),''), '|',
-    ifnull(cast(partner_seller_name as string),''), '|',
-    ifnull(cast(redemption_request_cd as string),'')
-  ))) as redemption_key,
-  safe_divide(redemption_full_price_ccy_amt, abs(redemption_points_amt)) as fair_value,
-  cast(null as int64) as flag_promocional
- from (
-  SELECT
-  coalesce(sfc.cust_type_id,1) as cust_type_id,
-  coalesce(sfc.num_doc,a.loy_cli_rut) as cust_id,
-  coalesce(sfc.cust_key_id) as cust_key_id,
-  coalesce(sfc.cat_cust_name, 'NO CUSTOMER') as cust_cat_name,
-    case
-      when sfc.cust_active_cmr_flg = 'Y' and sfc.cust_active_deb_flg = 'N' then 'CMR'
-      when sfc.cust_active_cmr_flg = 'N' and sfc.cust_active_deb_flg = 'Y' then 'DEB'
-      when sfc.cust_active_cmr_flg = 'Y' and sfc.cust_active_deb_flg = 'Y' then 'CMR+DEB'
-      when sfc.cust_active_omp_flg = 'Y' then 'OMP'
-    end as client_cust_type_id,
-  cast(a.trx_codprove as int64) as bu_channel_id,
-  upper(trim(a.trx_DESPROVE)) as bu_channel_name,
-  case
-    when cast(a.trx_codprove as int64) != 10001818 then upper(trim(a.trx_DESPROVE)) --Se excluye LINIO porque si hay informacion de seller. FCOM NO EXISTE INFORMACION DE SELLERS   debido a la historia asi que se deja como los demas canales.
-    when cast(a.trx_codprove as int64) = 10001818 and (lower(a.seller_name) like '%falabella%' or lower(a.seller_name) like '%sodimac%' or lower(a.seller_name) like '%tottus%' or lower  (a.seller_name) like '%linio%') then upper(a.seller_name)
-    when cast(a.trx_codprove as int64) = 10001818 and (lower(a.seller_name) not like '%falabella%' or lower(a.seller_name) not like '%sodimac%' or lower(a.seller_name) not like  '%tottus%' or lower(a.seller_name) not like '%linio%') and a.seller_name is not null then 'OTROS SELLER'
-    else 'N/A'
-  end as bu_seller_name,
-  case
-    when cast(a.trx_codprove as int64) = 10001818 and (lower(a.seller_name) like '%falabella%' or lower(a.seller_name) like '%sodimac%' or lower(a.seller_name) like '%tottus%' or lower  (a.seller_name) like '%linio%') then '1P'
-    when cast(a.trx_codprove as int64) = 10001818 and (lower(a.seller_name) not like '%falabella%' or lower(a.seller_name) not like '%sodimac%' or lower(a.seller_name) not like  '%tottus%' or lower(a.seller_name) not like '%linio%') and a.seller_name is not null then '3P'
-    when pp.seller_name is not null and (lower(pp.seller_name) like '%falabella%' or lower(pp.seller_name) like '%sodimac%' or lower(pp.seller_name) like '%tottus%') then '1P'
-    when pp.seller_name is not null and (lower(pp.seller_name) not like '%falabella%' or lower(pp.seller_name) like '%sodimac%' or lower(pp.seller_name) not like '%tottus%') then '3P'
-    else 'N/A'
-  end as bu_seller_type,
-  case
-    when cast(a.trx_codprove as int64) = 10001818 then a.seller_name
-    when pp.seller_name is not null then pp.seller_name
-    else 'N/A'
-  end as partner_seller_name,
-  case
-    when trim(b.DESPROVE) in ('FALABELLA COM','DESPEGAR.COM','PUNTOS POINT','LINIO','PUNTO TICKET','SEGUROS FALABELLA') then 'DIGITAL'
-      else 'PRESENCIAL'
-  end as bu_channel_type_name,
-  case 
-      when trim(c.tipo_precio) = 'T' then 'TACTICO'
-      when trim(c.tipo_precio) = 'P' then 'PERMANENTE'
-      else 'SIN INFO'
-    end as price_type_desc,
-  coalesce(c.paraguas,'NA') as redemption_umbrella_desc,
-  coalesce(c.campana,'NA') as redemption_campaign_desc,
-  coalesce(c.subcampana,'NA') as redemption_subcampaign_desc,
-  -- 05-oct-2026: los puntos son los originales del canje. El precio full del catalogo (pesos / neto de IVA) no se usa como puntos.
-  case
-    when coalesce(sfc.codesta,cast(a.trx_codestad as int64)) = 8 then abs(trx_punt_obten)*(-1)
-    else abs(trx_punt_obten)
-  end as redemption_points_amt,
-  `fif-loy-cl-datalake-prod.master_loy_cl_prd.redemption_points_range_function`(abs(trx_punt_obten)) as redemption_points_range_amt,
-  c.precio_omp as redemption_full_price_ccy_amt,
-  c.precio_cmr as redemption_disct_price_ccy_amt,
-  safe_divide(c.precio_cmr,trx_punt_obten) as redemption_cost_per_point_amt,
-    case 
-      when cast(a.trx_codprove as int64) = 10001827 then 'PUNTOS+PESOS' 
-      else 'PUNTOS' 
-    end as payment_method_name,
-    cast(null as string) as payment_method_type_name,
-    cast(null as float64) as payment_method_type_weight,
-    cast(null as float64) as redemption_point_weight,
-    null as redemption_cart_qty,
-    null as redemption_cart_amt,
-    [struct(coalesce(cast(c.cod_premio as string),cast(sfc.cod_premio as string)) as award_cd,coalesce(c.desc_premio,sfc.desc_premio) as award_desc,cast(0 as float64) as award_amt,'' as award_stat)] as award_rec,
-    case
-      when upper(coalesce(sfc.desc_premio,c.desc_premio)) like '%GC%' or upper(coalesce(sfc.desc_premio,c.desc_premio)) like '%GIFT%CARD%' then 'GIFTCARD'
-      when upper(coalesce(sfc.desc_premio,c.desc_premio)) like '%CUPON%' then 'CUPON'
-      else 'PRODUCTO'
-    end as award_type_id,
-    '' as award_family_type_name, ----Familia de Premio FALTA. Migrar dentro del campo award_rec
-    sfc.numrefop as redemption_id,
-    null as redemption_fcom_id,--coalesce(res.purchase_order,ifcom.ordernumber) as redemption_fcom_id,
-    coalesce(sfc.numsolic,a.trx_num_sol) as redemption_request_cd,
-    sfc.codlocal as redemption_local_cd,
-    sfc.numterminalcaja as redemption_terminal_cd,
-    sfc.numsecue as redemption_receipt_cd,
-    parse_date("%Y%m%d",trx_feccanje) as redemption_date,
-    case
-      when coalesce(sfc.codesta,cast(a.trx_codestad as int64)) = 5 then coalesce(sfc.feculest,safe.parse_date('%Y%m%d',trx_feculest))
-    end as return_date,
-    case
-      when coalesce(sfc.codesta,cast(a.trx_codestad as int64)) = 5 then 'TOTAL'
-      --when coalesce(sod.codesta,fcom.codesta,canales.codesta,cast(a.trx_codestad as int64)) = 5 and ifcom.ordernumber is not null then 'PARCIAL'
-      else null
-    end as return_status_desc,
-    case
-      when coalesce(sfc.codesta,cast(a.trx_codestad as int64)) = 5 then true
-      --when coalesce(sod.codesta,fcom.codesta,canales.codesta,cast(a.trx_codestad as int64)) = 5 and ifcom.ordernumber is not null then false
-      else false
-    end as return_flag,
-
-    -- BOOSTER 23-sep-2026: Tomas pidio sacarlo de clients_entity (cat_cust_category_booster)
-    -- en vez de categoria_historica_cl, que quedo muerta desde el 11-sep. Cruce SIN offset
-    -- (+1 corregido a mismo dia): validado con data real hoy mismo contra cat_cust_name ya
-    -- confirmado en produccion (9703/9703 match a mismo dia, vs 9691/9681 con +-1 dia).
-    sfc.booster
-  FROM `fif-loy-cl-cg-discovery.dataset_prueba.canjes` a
-  left join canjdiar_sfc sfc on a.LOY_CODCUENT = sfc.codcuent and a.TRX_NUM_SOL = sfc.numsolic
-  left join `fif-loy-cl-datalake-prod.raw_loy_cl_sfc_prd.b7558001_t7547200_0015` b on cast(a.trx_codprove as int64) = cast(b.codprove as int64)
-  left join info_premios c on c.cod_premio = cast(a.TRX_CODPREMI as int64) and c.cod_proveedor = cast(a.TRX_CODPROVE as int64)
-  left join `fif-loy-cl-datalake-prod.master_loy_cl_prd.premios_puntospoint` pp on pp.cod_premio = cast(a.trx_codpremi as int64) and cast(a.trx_codprove as int64) = 10001826
-  left join (select * from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.clients_entity` where partition_date>=current_date-30) cli
-    on cli.cust_id = coalesce(sfc.num_doc,a.loy_cli_rut)
-    and cli.partition_date = parse_date("%Y%m%d",a.trx_feccanje) -- CORREGIDO 23-sep: era +1, validado con data real que debe ser mismo dia
-  where lower(a.Tipo_canje) = 'canje'
-  and a.etapa = 'OG CORP'
-  and safe_cast(a.trx_codprove as int64) = canal
-  and a.trx_fch_mov >= fecha_desde
-)
-) b
-  on a.cust_id = b.cust_id and a.redemption_id = b.redemption_id and a.bu_channel_id = b.bu_channel_id and a.bu_seller_name = b.bu_seller_name and a.bu_seller_type =b.bu_seller_type and a.partner_seller_name = b.partner_seller_name and a.redemption_request_cd = b.redemption_request_cd
-
-when not matched then
-  insert row
+select
+  format_date('%Y-%m', e.redemption_date) as mes,
+  e.payment_method_name,
+  count(*) as filas,
+  countif(abs(e.redemption_points_amt) = s.puntotpr) as puntos_iguales_a_sfc
+from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e
+join sfc s on s.numrefop = e.redemption_id
+where e.bu_channel_name = 'SODIMAC'
+  and e.return_flag = false
+  and e.redemption_date >= '2026-07-01'
+group by 1, 2
+order by 1, 2;
