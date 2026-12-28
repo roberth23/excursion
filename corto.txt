@@ -2,19 +2,15 @@ Antes de armar los Jobs, noté algo en tu plantilla: usa el secret `loy-enc-key`
 
 **Prueba 1: archivo vacío (`RECEVENR` PE del 25)**
 
-1. Genera el Job de prueba a partir del Job real del 22, que sigue existiendo:
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl get job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing -o json | jq 'del(.status, .metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.ownerReferences, .metadata.managedFields, .metadata.annotations, .spec.selector, .metadata.labels["controller-uid"], .metadata.labels["batch.kubernetes.io/controller-uid"], .metadata.labels["job-name"], .metadata.labels["batch.kubernetes.io/job-name"], .spec.template.metadata.labels["controller-uid"], .spec.template.metadata.labels["batch.kubernetes.io/controller-uid"], .spec.template.metadata.labels["job-name"], .spec.template.metadata.labels["batch.kubernetes.io/job-name"]) | .metadata.name="test-vacio-recevenr-pe" | .spec.template.spec.containers[0].name="test-vacio" | .spec.template.spec.containers[0].image="gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test" | .spec.template.spec.containers[0].command |= map(sub("20261222";"20261225"))' > /tmp/test_vacio.json
 
-```
-kubectl get job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing -o json | jq 'del(.status, .metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.ownerReferences, .metadata.managedFields, .metadata.annotations, .spec.selector, .metadata.labels["controller-uid"], .metadata.labels["batch.kubernetes.io/controller-uid"], .metadata.labels["job-name"], .metadata.labels["batch.kubernetes.io/job-name"], .spec.template.metadata.labels["controller-uid"], .spec.template.metadata.labels["batch.kubernetes.io/controller-uid"], .spec.template.metadata.labels["job-name"], .spec.template.metadata.labels["batch.kubernetes.io/job-name"]) | .metadata.name="test-vacio-recevenr-pe" | .spec.template.spec.containers[0].name="test-vacio" | .spec.template.spec.containers[0].image="gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test" | .spec.template.spec.containers[0].command |= map(sub("20261222";"20261225"))' > /tmp/test_vacio.json
-```
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % grep -E '"image"|20261225|test-vacio' /tmp/test_vacio.json
 
-Si dice que `jq` no existe: `brew install jq`. Si el Job del 22 ya no existe, dímelo y usamos otro.
-
-2. Revisa que el archivo quedó con la imagen `:test` y el nombre del 25:
-
-```
-grep -E '"image"|20261225|test-vacio' /tmp/test_vacio.json
-```
+    "name": "test-vacio-recevenr-pe",
+              "b7550213.recevenr.0142.20261225.gz"
+            "image": "gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test",
+            "name": "test-vacio",
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
 
 3. Antes de lanzarlo, guarda el estado de la tabla (en BigQuery):
 
@@ -22,6 +18,15 @@ grep -E '"image"|20261225|test-vacio' /tmp/test_vacio.json
 SELECT FILE_DATE, COUNT(*) AS filas
 FROM `pe-fif-fun-productivo.raw_loy_pe_sfc_prd.b7550213_recevenr_0142`
 GROUP BY 1 ORDER BY 1 DESC LIMIT 5
+
+
+
+Row	FILE_DATE	filas
+1	2026-12-27	863297
+2	2026-12-26	171616
+3	2026-12-24	2013165
+4	2026-12-23	1008556
+5	2026-12-21	661663
 ```
 
 4. Lanza el Job:
