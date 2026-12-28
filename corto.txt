@@ -1,12 +1,2 @@
-Ale, los SKU del Excel (20015256 a 20022480) ya están todos en sodimac_pmasp_premios. Para esos SKU el precio sale directo de los puntos: full = puntos y descuento ×0,9, no de la tabla de tramos. Esa tabla solo la usaban los SKU antiguos (20002xxx).
-
-select
-  e.redemption_id, e.redemption_request_cd, e.redemption_date,
-  e.redemption_points_amt, e.redemption_full_price_ccy_amt,
-  e.redemption_disct_price_ccy_amt, e.return_flag, e.return_status_desc
-from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e, unnest(e.award_rec) a
-where e.bu_channel_name = 'SODIMAC'
-  and e.payment_method_name = 'PUNTOS+PESOS'
-  and e.redemption_date >= '2026-12-01'
-  and a.award_cd = '20015442'
-  and abs(e.redemption_points_amt) = 9064;
+Row	redemption_id	redemption_request_cd	redemption_date	redemption_points_amt	redemption_full_price_ccy_amt	redemption_disct_price_ccy_amt	return_flag	return_status_desc
+1	202612020729000300100818	16	2026-12-02	-9064	9064.0	8157.6	false	null
