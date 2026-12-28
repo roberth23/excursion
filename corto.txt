@@ -1,1 +1,8 @@
-kubectl get job test-normal-recevenr-pe -n loy-tactical-processing
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % kubectl get job test-normal-recevenr-pe -n loy-tactical-processing
+Error from server (NotFound): jobs.batch "test-normal-recevenr-pe" not found
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % 
+
+
+se llama el que empezo a correr solo:
+
+loy-sfc-v4-recevenr-b7550213-pe-2026-12-27-v4gwt
