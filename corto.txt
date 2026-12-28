@@ -1,22 +1,7 @@
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl get pods -n loy-tactical-processing | grep 2026-12-22
-loy-sfc-v4-oys-falabella-co-2026-12-22-wp75d           1/1     Running     0          4h34m
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl logs -n loy-tactical-processing -l job-name=loy-sfc-v4-oys-falabella-co-2026-12-22 --tail=15
-2026-12-28 19:16:01,751 - INFO - [chan 0] sftp session closed.
-2026-12-28 19:16:01,775 - INFO - Connected (version 2.0, client SFTP)
-2026-12-28 19:16:01,946 - INFO - Auth banner: b'SSH Server supporting SFTP and SCP\n'
-2026-12-28 19:16:01,954 - INFO - Authentication (password) successful!
-2026-12-28 19:16:01,960 - INFO - [chan 0] Opened sftp connection (server version 3)
-2026-12-28 19:26:01,967 - INFO - [chan 0] sftp session closed.
-2026-12-28 19:26:01,977 - INFO - Connected (version 2.0, client SFTP)
-2026-12-28 19:26:02,154 - INFO - Auth banner: b'SSH Server supporting SFTP and SCP\n'
-2026-12-28 19:26:02,159 - INFO - Authentication (password) successful!
-2026-12-28 19:26:02,164 - INFO - [chan 0] Opened sftp connection (server version 3)
-2026-12-28 19:36:02,172 - INFO - [chan 0] sftp session closed.
-2026-12-28 19:36:02,183 - INFO - Connected (version 2.0, client SFTP)
-2026-12-28 19:36:02,340 - INFO - Auth banner: b'SSH Server supporting SFTP and SCP\n'
-2026-12-28 19:36:02,345 - INFO - Authentication (password) successful!
-2026-12-28 19:36:02,352 - INFO - [chan 0] Opened sftp connection (server version 3)
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
+SELECT interface_code, country, filename, status, arrival_time, created_at
+FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_history_listener_v4`
+WHERE file_date = '2026-12-22' AND interface_code IN ('OYS.FALABELLA','B7550213.RECEVENR') AND country IN ('CO','PE')
+ORDER BY created_at DESC
+LIMIT 30
 
-
-
+kubectl describe job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing | tail -20
