@@ -1,44 +1,12 @@
 Ale, los SKU del Excel (20015256 a 20022480) ya están todos en sodimac_pmasp_premios. Para esos SKU el precio sale directo de los puntos: full = puntos y descuento ×0,9, no de la tabla de tramos. Esa tabla solo la usaban los SKU antiguos (20002xxx).
 
 select
-  format_date('%Y-%m', e.redemption_date) as mes,
-  count(*) as filas,
-  countif(abs(e.redemption_points_amt) = p.costo_puntos) as dentro_de_su_tramo,
-  countif(abs(e.redemption_points_amt) != p.costo_puntos) as fuera_de_su_tramo
+  e.redemption_id, e.redemption_request_cd, e.redemption_date,
+  e.redemption_points_amt, e.redemption_full_price_ccy_amt,
+  e.redemption_disct_price_ccy_amt, e.return_flag, e.return_status_desc
 from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e, unnest(e.award_rec) a
-join `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios` p
-  on p.cod_premio = safe_cast(a.award_cd as int64)
 where e.bu_channel_name = 'SODIMAC'
   and e.payment_method_name = 'PUNTOS+PESOS'
-  and e.redemption_date >= '2026-09-14'
-group by 1
-order by 1;
-
-
-Row	mes	filas	dentro_de_su_tramo	fuera_de_su_tramo
-1	2026-09	28173	28173	0
-2	2026-10	65320	65320	0
-3	2026-11	73671	73671	0
-4	2026-12	69619	69618	1
-
-select
-  a.award_cd,
-  p.costo_puntos as puntos_del_tramo,
-  abs(e.redemption_points_amt) as puntos_del_canje,
-  e.return_flag,
-  count(*) as filas
-from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e, unnest(e.award_rec) a
-join `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios` p
-  on p.cod_premio = safe_cast(a.award_cd as int64)
-where e.bu_channel_name = 'SODIMAC'
-  and e.payment_method_name = 'PUNTOS+PESOS'
-  and e.redemption_date >= '2026-09-14'
-  and abs(e.redemption_points_amt) != p.costo_puntos
-group by 1, 2, 3, 4
-order by filas desc
-limit 30;
-
-
-Row	award_cd	puntos_del_tramo	puntos_del_canje	return_flag	filas
-1	20015442	60500	9064	false	1
-
+  and e.redemption_date >= '2026-12-01'
+  and a.award_cd = '20015442'
+  and abs(e.redemption_points_amt) = 9064;
