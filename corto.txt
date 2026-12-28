@@ -4,9 +4,13 @@ Lo que sí funciona es lo del 15 de diciembre: escalar el worker a 0 para que no
 
 1. Verifica que no hay otros Jobs en curso (solo debe salir el del 22):
 
-```
-kubectl get jobs -n loy-tactical-processing | grep " 0/1"
-```
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl get jobs -n loy-tactical-processing | grep " 0/1"
+
+loy-log-cleaner-v2-1798408800                    0/1           23h        23h
+loy-sfc-v4-recevenr-b7550213-pe-2026-12-22       0/1           2m41s      2m41s
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
+
+
 
 2. Escala el worker a 0:
 
