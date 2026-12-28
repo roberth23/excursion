@@ -1,10 +1,46 @@
-select * from `fif-loy-cl-consumption.utilities.tramos_pp_sodimac`
-where puntos in (1250, 2500, 4000, 5500, 7000, 8500, 10000)
-order by puntos;
+/*TEMPORAL MIENTRAS PASA A PROD LA CONCILIACION DE SODIMAC*/
 
+merge `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` a
+using (
+  select
+    canjes.*,
+    premios.award_cd,
+    sodpp.cod_premio,
+    sodpp.costo_puntos,
+    tramos.pesos,
+    case
+      when cast(premios.award_cd as int64) >= 20015000 then abs(canjes.redemption_points_amt)
+      else tramos.pesos
+    end as pesos_final
+  from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` canjes, unnest(award_rec) premios
+  join `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios` sodpp
+    on sodpp.cod_premio = cast(premios.award_cd as int64)
+  -- left join intencional: si falta el tramo, el canje queda sin precio pero no se cae del universo Puntos+Pesos
+  left join `fif-loy-cl-consumption.utilities.tramos_pp_sodimac` tramos
+    on tramos.puntos = abs(canjes.redemption_points_amt)
+  where canjes.bu_channel_name = 'SODIMAC'
+    and redemption_date >= '2024-09-01'
+  qualify row_number() over(partition by
+    cust_id
+    ,redemption_id
+    ,bu_channel_id
+    ,bu_seller_name
+    ,bu_seller_type
+    ,partner_seller_name
+    ,redemption_request_cd order by rand())=1
+) b
+on a.cust_id = b.cust_id
+and a.redemption_id = b.redemption_id
+and a.bu_channel_id = b.bu_channel_id
+and a.bu_seller_name = b.bu_seller_name
+and a.bu_seller_type = b.bu_seller_type
+and a.partner_seller_name = b.partner_seller_name
+and a.redemption_request_cd = b.redemption_request_cd
 
-Row	tramo	sku	puntos	pesos
-1	4	000000000020002094	4000	5500
-2	7	000000000020002097	7000	10000
-3	10	000000000020002100	10000	14500
-
+when matched and a.payment_method_name != 'PUNTOS+PESOS' then
+update set
+  a.payment_method_name = 'PUNTOS+PESOS'
+  ,a.redemption_full_price_ccy_amt = b.pesos_final
+  ,a.redemption_disct_price_ccy_amt = b.pesos_final * 0.9
+  ,a.redemption_cost_per_point_amt = safe_divide(b.pesos_final * 0.9, abs(a.redemption_points_amt))
+  ,a.fair_value = safe_divide(b.pesos_final, abs(a.redemption_points_amt))
