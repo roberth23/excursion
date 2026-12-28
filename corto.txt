@@ -1,61 +1,39 @@
-SELECT interface_code, country, filename, status, arrival_time, created_at
-FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_history_listener_v4`
-WHERE file_date = '2026-12-22' AND interface_code IN ('OYS.FALABELLA','B7550213.RECEVENR') AND country IN ('CO','PE')
-ORDER BY created_at DESC
-LIMIT 30
+Dale, esos dos son el mismo bucle: el historial muestra intentos `timeout` y `failed` desde las 06:00 UTC de hoy para `OYS.FALABELLA` CO y `RECEVENR` PE del 22. Es el mismo script de siempre con otro filtro. Guárdalo como `purgar22.py`:
 
+```python
+import json, base64, subprocess, sys, time
+PROJECT="fif-loy-cross-development"; SUB="loy-sfc-v4-ingest-sub"
+OBJ={("B7550213.RECEVENR","PE"),("OYS.FALABELLA","CO")}
+FECHA="20261222"
+def gc(*a): return subprocess.run(["gcloud","pubsub","subscriptions",*a,"--project",PROJECT],capture_output=True,text=True)
+def decode(d):
+    try: return json.loads(base64.b64decode(d))
+    except Exception: return json.loads(d)
+total=0
+for p in range(60):
+    r=gc("pull",SUB,"--limit","1000","--format","json")
+    if r.returncode: print(r.stderr); sys.exit(1)
+    msgs=json.loads(r.stdout or "[]")
+    ack=[]; nack=[]
+    for m in msgs:
+        d=decode(m["message"]["data"])
+        if (d.get("interface_code"),d.get("country")) in OBJ and FECHA in str(d.get("filename","")):
+            ack.append(m["ackId"]); print("ACK ",d.get("country"),d.get("filename"))
+        else: nack.append(m["ackId"])
+    for i in range(0,len(ack),100): gc("ack",SUB,"--ack-ids",",".join(ack[i:i+100]))
+    for i in range(0,len(nack),100): gc("modify-ack-deadline",SUB,"--ack-ids",",".join(nack[i:i+100]),"--ack-deadline","0")
+    total+=len(ack); print(f"pasada {p+1}: pulled={len(msgs)} ack={len(ack)} total={total}")
+    time.sleep(2)
+print("Confirmados:",total)
+```
 
-interface_code	country	filename	status	arrival_time	created_at
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	failed	2026-12-23 11:00:17.000000 UTC	2026-12-28 19:38:08.707117 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	failed	2026-12-23 11:00:17.000000 UTC	2026-12-28 19:37:55.906376 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 19:37:44.655763 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	timeout	2026-12-23 12:05:05.000000 UTC	2026-12-28 19:10:49.955742 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	timeout	2026-12-23 12:05:05.000000 UTC	2026-12-28 18:18:08.045347 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 17:37:07.326141 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	failed	2026-12-23 11:00:17.000000 UTC	2026-12-28 17:37:03.012266 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	timeout	2026-12-23 12:05:05.000000 UTC	2026-12-28 17:05:49.438253 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 16:19:26.727961 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 16:14:28.451404 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 15:01:39.614359 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	failed	2026-12-23 12:05:05.000000 UTC	2026-12-28 14:58:25.873584 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	timeout	2026-12-23 12:05:05.000000 UTC	2026-12-28 14:32:30.046021 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	failed	2026-12-23 12:05:05.000000 UTC	2026-12-28 14:32:29.324363 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 14:16:12.957642 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 12:55:40.311543 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	failed	2026-12-23 12:05:05.000000 UTC	2026-12-28 12:26:55.693040 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	timeout	2026-12-23 12:05:05.000000 UTC	2026-12-28 12:26:48.736034 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	failed	2026-12-23 11:00:17.000000 UTC	2026-12-28 10:51:31.010549 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 10:51:08.799919 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	failed	2026-12-23 12:05:05.000000 UTC	2026-12-28 10:19:47.206694 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	timeout	2026-12-23 12:05:05.000000 UTC	2026-12-28 10:19:44.873366 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	timeout	2026-12-23 12:05:05.000000 UTC	2026-12-28 09:26:15.142024 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	failed	2026-12-23 11:00:17.000000 UTC	2026-12-28 08:44:15.237509 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	failed	2026-12-23 11:00:17.000000 UTC	2026-12-28 08:43:54.763111 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	timeout	2026-12-23 12:05:05.000000 UTC	2026-12-28 08:13:50.491195 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 08:06:27.702866 UTC
-B7550213.RECEVENR	PE	b7550213.recevenr.0142.20261222.gz	timeout	2026-12-23 11:00:17.000000 UTC	2026-12-28 07:02:33.615936 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	failed	2026-12-23 12:05:05.000000 UTC	2026-12-28 06:10:17.914379 UTC
-OYS.FALABELLA	CO	falabella_20261222.res	timeout	2026-12-23 12:05:05.000000 UTC	2026-12-28 06:09:53.897470 UTC
+1. Lanza el script en una terminal: `python3 purgar22.py`
+2. A los pocos segundos, en otra terminal, borra los dos Jobs:
 
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl describe job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing | tail -20
-   vol-gcp-key:
-    Type:        Secret (a volume populated by a Secret)
-    SecretName:  loy-pe-gcp-key
-    Optional:    false
-   vol-enc-key:
-    Type:        Secret (a volume populated by a Secret)
-    SecretName:  loy-pe-enc-key
-    Optional:    false
-   vol-cl-gcp-key:
-    Type:        Secret (a volume populated by a Secret)
-    SecretName:  loy-cl-gcp-key
-    Optional:    false
-   vol-tactical-storage:
-    Type:       PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)
-    ClaimName:  loy-tactical-storage-cl
-    ReadOnly:   false
-Events:
-  Type    Reason            Age   From            Message
-  ----    ------            ----  ----            -------
-  Normal  SuccessfulCreate  96s   job-controller  Created pod: loy-sfc-v4-recevenr-b7550213-pe-2026-12-22-lpnvf
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
+```
+for j in oys-falabella-co recevenr-b7550213-pe; do kubectl delete job loy-sfc-v4-$j-2026-12-22 -n loy-tactical-processing --ignore-not-found; done
+```
+
+Al borrarlos, el worker suelta los mensajes y el script los agarra. Cuando salgan los dos `ACK`, listo. Si algún Job reaparece, repite el borrado con el script aún corriendo.
+
+Si después de un par de intentos uno sigue, déjalo hasta desplegar la corrección de archivos vacíos. Ya lo hablamos con el del 25.
