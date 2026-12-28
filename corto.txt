@@ -14,6 +14,13 @@ where e.bu_channel_name = 'SODIMAC'
 group by 1
 order by 1;
 
+
+Row	mes	filas	dentro_de_su_tramo	fuera_de_su_tramo
+1	2026-09	28173	28173	0
+2	2026-10	65320	65320	0
+3	2026-11	73671	73671	0
+4	2026-12	69619	69618	1
+
 select
   a.award_cd,
   p.costo_puntos as puntos_del_tramo,
@@ -30,4 +37,8 @@ where e.bu_channel_name = 'SODIMAC'
 group by 1, 2, 3, 4
 order by filas desc
 limit 30;
+
+
+Row	award_cd	puntos_del_tramo	puntos_del_canje	return_flag	filas
+1	20015442	60500	9064	false	1
 
