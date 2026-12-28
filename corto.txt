@@ -1,2 +1,13 @@
-Row	skus_excel	ya_en_tabla	nuevos	canjes_pre_simplificacion_afectados
-1	2126	2126	0	0
+select
+  format_date('%Y-%m', redemption_date) as mes,
+  payment_method_name,
+  if(safe_cast(a.award_cd as int64) >= 20015000, 'sku_nuevo', 'sku_viejo') as tipo,
+  count(*) as filas,
+  countif(round(redemption_full_price_ccy_amt) = abs(redemption_points_amt)) as full_1a1_ok,
+  countif(round(redemption_disct_price_ccy_amt) = round(abs(redemption_points_amt) * 0.9)) as desc_09_ok,
+  countif(redemption_full_price_ccy_amt is null) as full_nulo
+from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity`, unnest(award_rec) a
+where bu_channel_name = 'SODIMAC'
+  and redemption_date >= '2026-07-01'
+group by 1, 2, 3
+order by 1, 2, 3;
