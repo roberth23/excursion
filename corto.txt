@@ -35,24 +35,15 @@ Sí, y ese cruce se hizo, pero tu cuadro no lo muestra. Muestra los canjes P+P y
 
 Para que ella lo vea en un cuadro, corre esta consulta. Toma todos los canjes de Sodimac con SKU nuevo y los separa según si su SKU está en la tabla de premios (que ya contiene los del Excel) y cómo quedaron clasificados:
 
-```sql
-select
-  format_date('%Y-%m', e.redemption_date) as mes,
-  if(p.cod_premio is not null, 'SKU en tabla de premios', 'SKU NO esta en la tabla') as sku,
-  e.payment_method_name,
-  count(*) as canjes
-from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e, unnest(e.award_rec) a
-left join `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios` p
-  on p.cod_premio = safe_cast(a.award_cd as int64)
-where e.bu_channel_name = 'SODIMAC'
-  and e.redemption_date >= '2026-09-14'
-  and safe_cast(a.award_cd as int64) >= 20015000
-group by 1, 2, 3
-order by 1, 2, 3;
-```
 
-El resultado correcto es una sola fila por mes: SKU en la tabla de premios y `PUNTOS+PESOS`. No debe haber filas con `PUNTOS`, ni con "SKU NO esta en la tabla". Eso demuestra que todos los canjes de los SKUs nuevos ya están bien clasificados.
 
-Mensaje para ella:
 
-> Ale, sí. Crucé los 2.126 SKU del Excel contra sodimac_pmasp_premios: los 2.126 ya estaban cargados, ninguno nuevo. El cuadro anterior mostraba solo los canjes P+P. Te mando uno nuevo que muestra todos los canjes con SKU nuevo desde el 14-sep y cómo quedaron clasificados.
+
+cruzaste todos los nuevos skus de los nuevos tramos e identificaste que ya estaban bien clasificados?
+ 
+eso no entiendo de tu cuadro
+ 
+encuentro raro que si antes cruzaba el sku de solo el tramo de 1000 ahora no te cambie nada con un canje de 1100 por ejemplo, ese de 1100 ya lo estaba tomando entonces?
+ 
+si es asi, entonces no tomaba el tarificador directamente
+ 
