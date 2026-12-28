@@ -1,7 +1,6 @@
-Hemos auditado los registros de recepción de Google Workspace y confirmamos que la entrega dual desde su servidor cPanel / Mail.baby hacia Google está funcionando correctamente:
-• Evidencia de recepción: Hoy mismo se han recibido de forma exitosa y limpia en Google Workspace correos internos, externos y de notificaciones reenviados desde su plataforma hacia el dominio alias (@southwind.cl.test-google-a.com) a través de su relay mailbaby.net (ej. mensajes recibidos a las 10:55, 11:05, 11:07 y 12:12 hrs).
-• Pasos a validar por su lado (cPanel / DNS / Usuario):
-	1. Reenviadores por cuenta: Confirmar con su soporte de cPanel que todas las cuentas afectadas tengan creado su respectivo Forwarder apuntando a usuario@southwind.cl.test-google-a.com.
-	2. Correos puntuales retenidos: Si algún mensaje específico no llega, su administrador de hosting debe revisar en Track Delivery de cPanel si el relay mailbaby.net lo bloqueó antes de enviarlo a Google.
-	3. Registro SPF en DNS: Para asegurar que los correos enviados desde Google Workspace no caigan en spam, su administrador de DNS debe actualizar el registro TXT (SPF) agregando include:_https://google.com:
-v=spf1 +mx +a +ip4:201.148.105.18 +include:relay.mailbaby.net +include:_spf-c.mailbaby.net +include:_https://google.com ~all
+select count(*) as canjes
+from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity`, unnest(award_rec) a
+where bu_channel_name = 'SODIMAC'
+  and payment_method_name = 'PUNTOS'
+  and redemption_date between '2024-09-01' and '2026-09-10'
+  and safe_cast(a.award_cd as int64) in (select cod_premio from `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios`);
