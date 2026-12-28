@@ -1,6 +1,4 @@
-**Prueba 2: pasó.** El log muestra el flujo completo con datos reales: descargó 16.75 MB, cargó 171616 filas, hizo `DELETE` e `INSERT` de la partición del 26 y terminó en `Finished`. Para cerrarla, confirma con la query que `2026-12-26` tiene 171616 filas en la tabla.
 
-**Hallazgo del historial del 27.** Hay un patrón claro: cada ~30 minutos aparece un `queued` seguido de un `succeeded`, todo el día, con la misma hora de llegada. Estamos reprocesando un archivo bueno en bucle, y cada vez se borra y recarga su partición (863 mil filas). Mi hipótesis, no confirmada: los Jobs fallidos de los días 22 y 25 dejan `last_processed_file` apuntando a su archivo viejo. En la siguiente corrida el listener ve el archivo del 27 como "distinto al último" y lo republica. Al terminar, el 27 se marca como procesado, pero el siguiente fallo del 22 lo vuelve a pisar. Se verifica así:
 
 ```sql
 SELECT last_processed_file, last_processed_arrival, updated_at
@@ -8,7 +6,9 @@ FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_parameters_listener_v4`
 WHERE interface_code='B7550213.RECEVENR' AND country='PE'
 ```
 
-Si sale el archivo del 22 o del 25 con `updated_at` reciente, la hipótesis se confirma. Y si es así, la corrección de archivos vacíos también corta este bucle: los archivos vacíos terminan en `succeeded`, dejan de fallar y todo se estabiliza solo.
+Row	last_processed_file	last_processed_arrival	updated_at
+1	b7550213.recevenr.0142.20261225.gz	2026-12-26 11:00:15 UTC	2026-12-28 20:20:44.695955 UTC
+
 
 Como las dos pruebas pasaron, puedes promover. Primero, guarda el rollback de lo que hoy es `:latest`:
 
