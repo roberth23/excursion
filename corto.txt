@@ -1,24 +1,3 @@
-
-
-```sql
-SELECT file_date, filename, status, created_at
-FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_history_listener_v4`
-WHERE interface_code='B7550213.RECEVENR' AND country='PE'
-  AND created_at > TIMESTAMP('2026-12-28 21:00:00 UTC')
-ORDER BY created_at DESC
-```
-
-
-Row	file_date	filename	status	created_at
-1	2026-12-27	b7550213.recevenr.0142.20261227.gz	queued	2026-12-28 21:30:29.621905 UTC
-2	2026-12-22	b7550213.recevenr.0142.20261222.gz	failed	2026-12-28 21:06:41.216845 UTC
-3	2026-12-22	b7550213.recevenr.0142.20261222.gz	failed	2026-12-28 21:06:27.357321 UTC
-
-```sql
 SELECT last_processed_file, last_processed_arrival, updated_at
 FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_parameters_listener_v4`
 WHERE interface_code='B7550213.RECEVENR' AND country='PE'
-```
-
-Row	last_processed_file	last_processed_arrival	updated_at
-1	b7550213.recevenr.0142.20261222.gz	2026-12-23 11:00:17 UTC	2026-12-28 21:06:42.829997 UTC
