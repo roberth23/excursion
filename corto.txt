@@ -1,86 +1,25 @@
+**Prueba 2: pasó.** El log muestra el flujo completo con datos reales: descargó 16.75 MB, cargó 171616 filas, hizo `DELETE` e `INSERT` de la partición del 26 y terminó en `Finished`. Para cerrarla, confirma con la query que `2026-12-26` tiene 171616 filas en la tabla.
 
+**Hallazgo del historial del 27.** Hay un patrón claro: cada ~30 minutos aparece un `queued` seguido de un `succeeded`, todo el día, con la misma hora de llegada. Estamos reprocesando un archivo bueno en bucle, y cada vez se borra y recarga su partición (863 mil filas). Mi hipótesis, no confirmada: los Jobs fallidos de los días 22 y 25 dejan `last_processed_file` apuntando a su archivo viejo. En la siguiente corrida el listener ve el archivo del 27 como "distinto al último" y lo republica. Al terminar, el 27 se marca como procesado, pero el siguiente fallo del 22 lo vuelve a pisar. Se verifica así:
 
-```
-kubectl get pods -n loy-tactical-processing | grep recevenr-b7550213-pe-2026-12-27
-
-
-rolrodrigueza@CLDPGD2Y4JNF49 Downloads % kubectl get pods -n loy-tactical-processing | grep recevenr-b7550213-pe-2026-12-27
-
-loy-sfc-v4-recevenr-b7550213-pe-2026-12-27-v4gwt       0/1     Completed   0          5m22s
-rolrodrigueza@CLDPGD2Y4JNF49 Downloads % 
-
-```
-kubectl get job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing -o json | jq 'del(.status, .metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.ownerReferences, .metadata.managedFields, .metadata.annotations, .spec.selector, .metadata.labels["controller-uid"], .metadata.labels["batch.kubernetes.io/controller-uid"], .metadata.labels["job-name"], .metadata.labels["batch.kubernetes.io/job-name"], .spec.template.metadata.labels["controller-uid"], .spec.template.metadata.labels["batch.kubernetes.io/controller-uid"], .spec.template.metadata.labels["job-name"], .spec.template.metadata.labels["batch.kubernetes.io/job-name"]) | .metadata.name="test-normal-recevenr-pe" | .spec.template.spec.containers[0].name="test-normal" | .spec.template.spec.containers[0].image="gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test" | .spec.template.spec.containers[0].command |= map(sub("20261222";"20261226"))' > /tmp/test_normal.json
+```sql
+SELECT last_processed_file, last_processed_arrival, updated_at
+FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_parameters_listener_v4`
+WHERE interface_code='B7550213.RECEVENR' AND country='PE'
 ```
 
-```
-kubectl apply -f /tmp/test_normal.json
-```
+Si sale el archivo del 22 o del 25 con `updated_at` reciente, la hipótesis se confirma. Y si es así, la corrección de archivos vacíos también corta este bucle: los archivos vacíos terminan en `succeeded`, dejan de fallar y todo se estabiliza solo.
+
+Como las dos pruebas pasaron, puedes promover. Primero, guarda el rollback de lo que hoy es `:latest`:
 
 ```
-kubectl logs -f -l job-name=test-normal-recevenr-pe -n loy-tactical-processing
-/usr/local/lib/python3.11/site-packages/paramiko/pkey.py:82: CryptographyDeprecationWarning: TripleDES has been moved to cryptography.hazmat.decrepit.ciphers.algorithms.TripleDES and will be removed from cryptography.hazmat.primitives.ciphers.algorithms in 48.0.0.
-  "cipher": algorithms.TripleDES,
-/usr/local/lib/python3.11/site-packages/paramiko/transport.py:253: CryptographyDeprecationWarning: TripleDES has been moved to cryptography.hazmat.decrepit.ciphers.algorithms.TripleDES and will be removed from cryptography.hazmat.primitives.ciphers.algorithms in 48.0.0.
-  "class": algorithms.TripleDES,
-########### Ingest PE SFC v4.0 Start ###########
-Interface: B7550213.RECEVENR
-File:      b7550213.recevenr.0142.20261226.gz
-Date:      2026-12-26
-Config de B7550213.RECEVENR PE: parser_mode=fixed post_process=None options=no
-Layout cargado desde BQ para B7550213.RECEVENR: 13 campos
-2026-12-28 20:17:56,663 - INFO - Connected (version 2.0, client SFTP)
-2026-12-28 20:17:56,901 - INFO - Auth banner: b'SSH Server supporting SFTP and SCP\n'
-2026-12-28 20:17:56,910 - INFO - Authentication (password) successful!
-2026-12-28 20:17:56,915 - INFO - [chan 0] Opened sftp connection (server version 3)
-Archivo encontrado como fal_a_ext/B7550213.RECEVENR.0142.20261226.GZ
-2026-12-28 20:17:56,926 - INFO - Connected (version 2.0, client SFTP)
-2026-12-28 20:17:57,079 - INFO - Auth banner: b'SSH Server supporting SFTP and SCP\n'
-2026-12-28 20:17:57,084 - INFO - Authentication (password) successful!
-2026-12-28 20:17:57,091 - INFO - [chan 0] Opened sftp connection (server version 3)
-2026-12-28 20:17:57,091 - INFO - Getting from SFTP...
-2026-12-28 20:17:57,098 - INFO - File found. Filesize: 16.75 MB
-2026-12-28 20:18:02,216 - INFO - File import completed successfully
-2026-12-28 20:18:02,216 - INFO - [chan 0] sftp session closed.
-Descarga finalizada: b7550213.recevenr.0142.20261226.gz
-Descomprimiendo archivo...
-Archivo descomprimido: B7550213.RECEVENR.20261226
-Fixing unicode...
-Unicode fix done
-Parsed exitosamente: B7550213.RECEVENR.20261226.csv
-DESTINO: pe-fif-fun-productivo.ldn_loy_pe_sfc_prd / raw_loy_pe_sfc_prd  tabla=b7550213_recevenr_0142
-Bucket raw_loy_pe_prd already exists...
-File /mnt/tactical_storage/data_in/sfc/pe/B7550213.RECEVENR/2026/12/26//B7550213.RECEVENR.20261226.csv uploaded to sfc/b7550213_recevenr_0142/2026/12/26/B7550213.RECEVENR.20261226.csv.
-Dataset ldn_loy_pe_sfc_prd already exists
-TIPOREGI,CODENTID,CODCINTA,NUMSECUE,NUMSEREG,CODAPLIC,CODEVENT,EDETALLE,RESPTAEV,CODHISTO,CONDCUMP,SIGNOMOV,PTOSACTU,FILE_DATE
-FILE_DATE
-Loaded 171616 rows.
-Dataset raw_loy_pe_sfc_prd already exists
-Table pe-fif-fun-productivo.raw_loy_pe_sfc_prd.b7550213_recevenr_0142 already exists.
-Starting Bigquery execute process...
-Executing DELETE FROM `pe-fif-fun-productivo.raw_loy_pe_sfc_prd.b7550213_recevenr_0142` WHERE CAST(FILE_DATE AS TIMESTAMP) = '2026-12-26'
-query Executed...
-Starting Bigquery execute process...
-Executing INSERT INTO `pe-fif-fun-productivo.raw_loy_pe_sfc_prd.b7550213_recevenr_0142` SELECT * FROM `pe-fif-fun-productivo.ldn_loy_pe_sfc_prd.b7550213_recevenr_0142`
-query Executed...
-Interfaz B7550213.RECEVENR cargada exitosamente en RAW
-########### Ingest PE SFC v4.0 Finished ###########
+docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:rollback-20261228 gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest
+```
 
+Después, promueve `:test` a `:latest`:
 
-SELECT status, arrival_time, created_at
-FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_history_listener_v4`
-WHERE interface_code='B7550213.RECEVENR' AND country='PE' AND file_date='2026-12-27'
-ORDER BY created_at DESC LIMIT 10
+```
+docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test
+```
 
-Row	status	arrival_time	created_at
-1	succeeded	2026-12-28 11:00:36 UTC	2026-12-28 20:16:28.807019 UTC
-2	queued	2026-12-28 11:00:36 UTC	2026-12-28 20:01:06.382960 UTC
-3	succeeded	2026-12-28 11:00:36 UTC	2026-12-28 19:36:08.085555 UTC
-4	queued	2026-12-28 11:00:36 UTC	2026-12-28 19:31:29.717867 UTC
-5	succeeded	2026-12-28 11:00:36 UTC	2026-12-28 19:05:13.761747 UTC
-6	queued	2026-12-28 11:00:36 UTC	2026-12-28 19:01:01.624913 UTC
-7	succeeded	2026-12-28 11:00:36 UTC	2026-12-28 18:43:02.654701 UTC
-8	queued	2026-12-28 11:00:36 UTC	2026-12-28 18:30:41.234880 UTC
-9	succeeded	2026-12-28 11:00:36 UTC	2026-12-28 18:19:33.480189 UTC
-10	queued	2026-12-28 11:00:36 UTC	2026-12-28 18:00:41.199338 UTC
-
+Estos comandos copian la imagen dentro del registro, sin descargarla. Desde ese momento, cualquier Job nuevo usa el código nuevo. Si algo sale mal, el rollback es el mismo comando al revés, con `:rollback-20261228` como origen y `:latest` como destino.
