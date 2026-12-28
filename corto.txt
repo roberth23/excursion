@@ -1,186 +1,47 @@
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % cat jobs/template_v4.yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: {{JOB_NAME}}
-  namespace: loy-tactical-processing
-  labels:
-    app: loy-sfc-v4
-    country: {{COUNTRY}}
-    interface: {{INTERFACE_CODE}}
-spec:
-  backoffLimit: 0
-  activeDeadlineSeconds: 7200
-  ttlSecondsAfterFinished: 3600
-  template:
-    spec:
-      restartPolicy: Never
-      volumes:
-        - name: vol-gcp-key
-          secret:
-            secretName: loy-{{COUNTRY}}-gcp-key
-        - name: vol-enc-key
-          secret:
-            secretName: loy-enc-key
-        - name: vol-cl-gcp-key
-          secret:
-            secretName: loy-cl-gcp-key
-        - name: vol-tactical-storage
-          persistentVolumeClaim:
-            claimName: loy-tactical-storage-cl
-      containers:
-        - name: {{JOB_NAME}}
-          image: gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest
-          imagePullPolicy: Always
-          command: ["python", "-u", "main_v4.py", "{{COUNTRY}}", "{{INTERFACE_CODE}}", "{{FILENAME}}"]
-          resources:
-            limits:
-              cpu: "{{CPU_LIMIT}}"
-              memory: "{{MEMORY_LIMIT}}"
-              ephemeral-storage: "35Gi"
-            requests:
-              cpu: "{{CPU_REQUEST}}"
-              memory: "{{MEMORY_REQUEST}}"
-              ephemeral-storage: "10Gi"
-          volumeMounts:
-            - name: vol-gcp-key
-              mountPath: /var/secrets/gcp
-              readOnly: true
-            - name: vol-enc-key
-              mountPath: /var/secrets/enc
-              readOnly: true
-            - name: vol-cl-gcp-key
-              mountPath: /var/secrets/cl
-              readOnly: true
-            - name: vol-tactical-storage
-              mountPath: /mnt/tactical_storage
-          env:
-            # SA Keys
-            - name: BQ-SA-KEY
-              value: /var/secrets/gcp/loy-{{COUNTRY}}-gcp-key.json
-            - name: ENC-SA-KEY
-              value: /var/secrets/enc/loy-enc-key.json
-            - name: CONFIG-SA-KEY
-              value: /var/secrets/cl/loy-cl-gcp-key.json
-            # BigQuery
-            - name: BQ_PROJECT
-              value: "{{BQ_PROJECT}}"
-            - name: DATASET_LDN
-              value: "{{DATASET_LDN}}"
-            - name: DATASET_RAW
-              value: "{{DATASET_RAW}}"
-            - name: LAYOUT_DATASET
-              value: "raw_loy_sfc_config"
-            - name: BUCKET_NAME
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: "{{COUNTRY_UPPER}}_SFC_BUCKET_NAME"
-            # SFTP corporativo
-            - name: STEARLING_HOST
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: STEARLING_SFC_HOST
-            - name: STEARLING_PORT
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: STEARLING_SFC_PORT
-            - name: STEARLING_USER
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: STEARLING_SFC_USER
-            - name: STEARLING_PASS
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: STEARLING_SFC_PASS
-            - name: STEARLING_FOLDER
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: STEARLING_SFC_FOLDER
-            # SFTP FTP Minsait (interfaces de migración/Simplificación, B7MU*)
-            - name: SKCLSFCQ_HOST
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: SKCLSFCQ_HOST
-            - name: SKCLSFCQ_PORT
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: SKCLSFCQ_PORT
-            - name: SKCLSFCQ_USER
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: SKCLSFCQ_USER
-            - name: SKCLSFCQ_PASS
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: SKCLSFCQ_PASS
-            - name: SKCLSFCQ_FOLDER
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: SKCLSFCQ_FOLDER
-            - name: SKCLSFCQ_FOLDER_FCUENTAS
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: SKCLSFCQ_FOLDER_FCUENTAS
-            # SFTP casilla propia del país (para CONDICION)
-            - name: LOY_SFTP_{{COUNTRY_UPPER}}_USER
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: LOY_SFTP_{{COUNTRY_UPPER}}_USER
-            - name: LOY_SFTP_{{COUNTRY_UPPER}}_PASS
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: LOY_SFTP_{{COUNTRY_UPPER}}_PASS
-            # Casilla PuntosPoint (provision_cupon); opcional: no afecta a las interfaces SFC
-            - name: PP_SFTP_USER
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: PP_SFTP_USER
-                  optional: true
-            - name: PP_SFTP_PASS
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: PP_SFTP_PASS
-                  optional: true
-            # Encriptación
-            - name: PROJECT_ID_KEYS
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: PROJECT_ID_KEYS
-            - name: NAME_TWEAK
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: "{{COUNTRY_UPPER}}_NAME_TWEAK"
-            - name: NAME_SECRET_BUZ
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: "{{COUNTRY_UPPER}}_NAME_SECRET_BUZ"
-            # Alertas
-            - name: TEAMS_WEBHOOK
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: "TEAMS_WEBHOOK_{{COUNTRY_UPPER}}"
-            - name: SLACK_WEBHOOK
-              valueFrom:
-                secretKeyRef:
-                  name: loy-secrets-vars
-                  key: "WH_SLACK_{{COUNTRY_UPPER}}"%                                                                                                                                       rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % 
+Antes de armar los Jobs, noté algo en tu plantilla: usa el secret `loy-enc-key`, pero el Job real de producción que describiste antes usa `loy-pe-enc-key`. O la plantilla del repo está desactualizada, o el worker usa otra. Para no probar con un Job distinto al real, lo armo a partir de un Job vivo de producción y solo cambio el nombre, la imagen y el archivo.
+
+**Prueba 1: archivo vacío (`RECEVENR` PE del 25)**
+
+1. Genera el Job de prueba a partir del Job real del 22, que sigue existiendo:
+
+```
+kubectl get job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing -o json | jq 'del(.status, .metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.ownerReferences, .metadata.managedFields, .metadata.annotations, .spec.selector, .metadata.labels["controller-uid"], .metadata.labels["batch.kubernetes.io/controller-uid"], .metadata.labels["job-name"], .metadata.labels["batch.kubernetes.io/job-name"], .spec.template.metadata.labels["controller-uid"], .spec.template.metadata.labels["batch.kubernetes.io/controller-uid"], .spec.template.metadata.labels["job-name"], .spec.template.metadata.labels["batch.kubernetes.io/job-name"]) | .metadata.name="test-vacio-recevenr-pe" | .spec.template.spec.containers[0].name="test-vacio" | .spec.template.spec.containers[0].image="gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test" | .spec.template.spec.containers[0].command |= map(sub("20261222";"20261225"))' > /tmp/test_vacio.json
+```
+
+Si dice que `jq` no existe: `brew install jq`. Si el Job del 22 ya no existe, dímelo y usamos otro.
+
+2. Revisa que el archivo quedó con la imagen `:test` y el nombre del 25:
+
+```
+grep -E '"image"|20261225|test-vacio' /tmp/test_vacio.json
+```
+
+3. Antes de lanzarlo, guarda el estado de la tabla (en BigQuery):
+
+```sql
+SELECT FILE_DATE, COUNT(*) AS filas
+FROM `pe-fif-fun-productivo.raw_loy_pe_sfc_prd.b7550213_recevenr_0142`
+GROUP BY 1 ORDER BY 1 DESC LIMIT 5
+```
+
+4. Lanza el Job:
+
+```
+kubectl apply -f /tmp/test_vacio.json
+```
+
+5. Mira el log (debe decir "archivo vacío, no se carga nada a BigQuery"):
+
+```
+kubectl logs -f -l job-name=test-vacio-recevenr-pe -n loy-tactical-processing
+```
+
+6. Confirma que terminó bien y repite la query del paso 3. Los conteos deben ser iguales:
+
+```
+kubectl get job test-vacio-recevenr-pe -n loy-tactical-processing
+```
+
+Debe decir `1/1`. El nombre del Job de prueba no usa el patrón del worker, así que no se mezcla con los reintentos reales.
+
+Avísame el resultado de los pasos 5 y 6, y después hacemos la prueba 2 con un archivo normal.
