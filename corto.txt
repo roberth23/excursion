@@ -1,52 +1,63 @@
-Este resultado muestra un problema real:
 
-- **Julio y agosto:** los puntos de la entity casi nunca coinciden con los de SFC. En julio solo calzan 134 de 36.086 canjes `PUNTOS` y 22 de 11.806 `PUNTOS+PESOS`. En agosto calzan 42 de 30.009 y 28 de 11.608.
-- **Septiembre:** calzan la mayoría (35.501 de 39.780 y 26.014 de 30.192), pero faltan unos 4.000 en cada grupo. El cambio parece ocurrir dentro del mes.
-- **Octubre a diciembre:** calza el 99,9%. Quedan pocas filas sueltas, como 10 de 60.974 en octubre y 19 de 64.919 en diciembre.
-
-Que la diferencia sea casi total en julio y agosto, y desaparezca después, es coherente con el comentario del 5-oct. Pero no puedo decirte cuál valor es el correcto ni de cuánto es la diferencia, porque no veo los puntos de cada lado. Estas dos consultas lo muestran:
-
-```sql
 -- 1) Cuánto difiere en julio, por SKU
-with sfc as (
-  select trim(substr(salida,543,24)) as numrefop,
-         safe_cast(trim(substr(salida,162,13)) as int64) as puntotpr
-  from `fif-loy-cl-datalake-prod.raw_loy_cl_sfc_prd.b7543504_canjdiar_0015`
-  where file_date >= '2026-07-01' and TIPDETAL = 'C'
-    and safe_cast(trim(substr(salida,462,15)) as int64) = 10008801
-    and safe_cast(trim(substr(salida,193,2)) as int64) = 8
-  qualify row_number() over(partition by trim(substr(salida,543,24)) order by file_date desc) = 1
-)
-select a.award_cd, e.payment_method_name,
-       abs(e.redemption_points_amt) as puntos_entity, s.puntotpr as puntos_sfc,
-       e.redemption_full_price_ccy_amt as full_price, count(*) as filas
-from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e, unnest(e.award_rec) a
-join sfc s on s.numrefop = e.redemption_id
-where e.bu_channel_name = 'SODIMAC' and e.return_flag = false
-  and e.redemption_date between '2026-07-01' and '2026-07-31'
-group by 1,2,3,4,5
-order by filas desc
-limit 30;
-```
+award_cd	payment_method_name	puntos_entity	puntos_sfc	full_price	filas
+745281	PUNTOS	6990	2500	6990.0	4363
+901655	PUNTOS	5990	2000	5990.0	2160
+913357	PUNTOS	3990	1500	3990.0	1901
+20002093	PUNTOS+PESOS	4000	3000	4000.0	1110
+20002094	PUNTOS+PESOS	5500	4000	5500.0	1071
+20002092	PUNTOS+PESOS	2500	2000	2500.0	1049
+20002095	PUNTOS+PESOS	7000	5000	7000.0	1035
+901707	PUNTOS	1990	1000	1990.0	994
+20002096	PUNTOS+PESOS	8500	6000	8500.0	928
+394805	PUNTOS	14490	6000	14490.0	829
+20002097	PUNTOS+PESOS	10000	7000	10000.0	765
+20002091	PUNTOS+PESOS	1250	1000	1250.0	707
+216120	PUNTOS	5890	2000	5890.0	683
+20002098	PUNTOS+PESOS	11500	8000	11500.0	593
+20002099	PUNTOS+PESOS	13000	9000	13000.0	563
+549559	PUNTOS	2490	1000	2490.0	553
+873292	PUNTOS	1990	1000	1990.0	478
+20002100	PUNTOS+PESOS	14500	10000	14500.0	470
+404778	PUNTOS	1990	1000	1990.0	439
+20002101	PUNTOS+PESOS	16000	11000	16000.0	390
+728745	PUNTOS	3990	2000	3990.0	387
+278543	PUNTOS	3290	2000	3290.0	386
+901181	PUNTOS	1990	1000	1990.0	381
+540824	PUNTOS	1990	1000	1990.0	361
+20002102	PUNTOS+PESOS	17500	12000	17500.0	344
+749650	PUNTOS	14990	6000	14990.0	339
+322011	PUNTOS	1490	1000	1490.0	317
+322010	PUNTOS	1490	1000	1490.0	315
+549563	PUNTOS	2590	1000	2590.0	315
+877001	PUNTOS	1990	1000	1990.0	291
 
-```sql
+
 -- 2) Día exacto del cambio en septiembre
-with sfc as (
-  select trim(substr(salida,543,24)) as numrefop,
-         safe_cast(trim(substr(salida,162,13)) as int64) as puntotpr
-  from `fif-loy-cl-datalake-prod.raw_loy_cl_sfc_prd.b7543504_canjdiar_0015`
-  where file_date >= '2026-09-01' and TIPDETAL = 'C'
-    and safe_cast(trim(substr(salida,462,15)) as int64) = 10008801
-    and safe_cast(trim(substr(salida,193,2)) as int64) = 8
-  qualify row_number() over(partition by trim(substr(salida,543,24)) order by file_date desc) = 1
-)
-select e.redemption_date, count(*) as filas,
-       countif(abs(e.redemption_points_amt) = s.puntotpr) as iguales
-from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e
-join sfc s on s.numrefop = e.redemption_id
-where e.bu_channel_name = 'SODIMAC' and e.return_flag = false
-  and e.redemption_date between '2026-09-01' and '2026-09-30'
-group by 1 order by 1;
-```
-
-Con la primera sabemos cuánto difieren los puntos en julio. Con la segunda, desde qué día están bien.
+redemption_date	filas	iguales
+2026-09-01	929	0
+2026-09-02	903	3
+2026-09-03	1001	0
+2026-09-04	972	0
+2026-09-05	1503	0
+2026-09-06	1433	0
+2026-09-07	381	0
+2026-09-08	342	0
+2026-09-09	317	0
+2026-09-10	290	0
+2026-09-11	291	0
+2026-09-14	802	802
+2026-09-15	1131	1131
+2026-09-16	1552	1551
+2026-09-17	2064	2063
+2026-09-20	2569	2566
+2026-09-21	2263	2257
+2026-09-22	2298	2290
+2026-09-23	3188	3178
+2026-09-24	4611	4602
+2026-09-25	5799	5796
+2026-09-26	8460	8447
+2026-09-27	8677	8663
+2026-09-28	5512	5500
+2026-09-29	5413	5402
+2026-09-30	7271	7261
