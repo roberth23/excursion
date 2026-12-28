@@ -1,3 +1,7 @@
 SELECT last_processed_file, last_processed_arrival, updated_at
 FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_parameters_listener_v4`
 WHERE interface_code='B7550213.RECEVENR' AND country='PE'
+
+
+Row	last_processed_file	last_processed_arrival	updated_at
+1	b7550213.recevenr.0142.20261227.gz	2026-12-28 11:00:36 UTC	2026-12-28 21:44:55.980318 UTC
