@@ -4,6 +4,25 @@ Perfecto. Mientras el worker esté apagado, los mensajes nuevos quedan en la col
 python3 purgar.py
 ```
 
+
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % python3 purgar.py
+pasada 1: pulled=0 ack=0 total=0
+pasada 2: pulled=0 ack=0 total=0
+pasada 3: pulled=0 ack=0 total=0
+pasada 4: pulled=0 ack=0 total=0
+pasada 5: pulled=0 ack=0 total=0
+pasada 6: pulled=0 ack=0 total=0
+pasada 7: pulled=0 ack=0 total=0
+pasada 8: pulled=0 ack=0 total=0
+pasada 9: pulled=0 ack=0 total=0
+pasada 10: pulled=1 ack=0 total=0
+pasada 11: pulled=0 ack=0 total=0
+pasada 12: pulled=0 ack=0 total=0
+pasada 13: pulled=0 ack=0 total=0
+pasada 14: pulled=0 ack=0 total=0
+pasada 15: pulled=0 ack=0 total=0
+
+
 Cuando salga el `ACK PE b7550213.recevenr.0142.20261222.gz`, corta con `Ctrl+C` si quieres y levanta el worker:
 
 ```
