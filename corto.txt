@@ -1,23 +1,25 @@
-Casi cerrado, con un caso pendiente:
 
-- **`recevenr-pe-2026-12-25`:** `1/1` en 12 segundos. Con la imagen nueva terminó bien, sin cargar nada. El arreglo funciona en producción.
-- **`last_processed_file`:** quedó en el archivo del 27, con la última actualización a las 20:35 UTC (17:35 de Chile), y no volvió a moverse. Es lo esperado.
-- **`recevenr-pe-2026-12-22`:** sigue en `0/1` con 69 minutos. Se creó antes de la promoción, así que usa la imagen vieja, y ese caso es distinto al del archivo vacío. Si el archivo del 22 ya no está en el FTP, el Job está en el ciclo de espera por archivo no encontrado (30 reintentos × 10 min). La corrección de archivos vacíos no cubre ese caso.
 
-Para ver en cuál está:
 
-```
-kubectl logs -l job-name=loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing --tail=8
-```
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl logs -l job-name=loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing --tail=8
 
-Y para cerrar el bucle del 27, esta query debe devolver 0 filas, que significaría que no hubo nuevas republicaciones después de las 17:35:
+2026-12-28 20:50:50,064 - INFO - Auth banner: b'SSH Server supporting SFTP and SCP\n'
+2026-12-28 20:50:50,077 - INFO - Authentication (password) successful!
+2026-12-28 20:50:50,082 - INFO - [chan 0] Opened sftp connection (server version 3)
+2026-12-28 21:00:50,098 - INFO - [chan 0] sftp session closed.
+2026-12-28 21:00:50,106 - INFO - Connected (version 2.0, client SFTP)
+2026-12-28 21:00:50,284 - INFO - Auth banner: b'SSH Server supporting SFTP and SCP\n'
+2026-12-28 21:00:50,291 - INFO - Authentication (password) successful!
+2026-12-28 21:00:50,298 - INFO - [chan 0] Opened sftp connection (server version 3)
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
 
-```sql
+----
+
+
 SELECT status, created_at
 FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_history_listener_v4`
 WHERE interface_code='B7550213.RECEVENR' AND country='PE' AND file_date='2026-12-27'
   AND created_at > TIMESTAMP('2026-12-28 20:36:00 UTC')
 ORDER BY created_at DESC
-```
 
-Pásame las dos salidas.
+There is no data to display.
