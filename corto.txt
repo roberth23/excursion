@@ -1,16 +1,23 @@
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl get jobs -n loy-tactical-processing | grep -E "2026-12-22|2026-12-25"
+Casi cerrado, con un caso pendiente:
 
-loy-sfc-v4-movdiaev-co-2026-12-25                1/1           107s       29h
-loy-sfc-v4-recevenr-b7550213-pe-2026-12-22       0/1           69m        69m
-loy-sfc-v4-recevenr-b7550213-pe-2026-12-25       1/1           12s        35m
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
+- **`recevenr-pe-2026-12-25`:** `1/1` en 12 segundos. Con la imagen nueva terminó bien, sin cargar nada. El arreglo funciona en producción.
+- **`last_processed_file`:** quedó en el archivo del 27, con la última actualización a las 20:35 UTC (17:35 de Chile), y no volvió a moverse. Es lo esperado.
+- **`recevenr-pe-2026-12-22`:** sigue en `0/1` con 69 minutos. Se creó antes de la promoción, así que usa la imagen vieja, y ese caso es distinto al del archivo vacío. Si el archivo del 22 ya no está en el FTP, el Job está en el ciclo de espera por archivo no encontrado (30 reintentos × 10 min). La corrección de archivos vacíos no cubre ese caso.
 
+Para ver en cuál está:
 
+```
+kubectl logs -l job-name=loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing --tail=8
+```
 
-SELECT last_processed_file, last_processed_arrival, updated_at
-FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_parameters_listener_v4`
-WHERE interface_code='B7550213.RECEVENR' AND country='PE'
+Y para cerrar el bucle del 27, esta query debe devolver 0 filas, que significaría que no hubo nuevas republicaciones después de las 17:35:
 
-Row	last_processed_file	last_processed_arrival	updated_at
-1	b7550213.recevenr.0142.20261227.gz	2026-12-28 11:00:36 UTC	2026-12-28 20:35:46.953373 UTC
+```sql
+SELECT status, created_at
+FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_history_listener_v4`
+WHERE interface_code='B7550213.RECEVENR' AND country='PE' AND file_date='2026-12-27'
+  AND created_at > TIMESTAMP('2026-12-28 20:36:00 UTC')
+ORDER BY created_at DESC
+```
 
+Pásame las dos salidas.
