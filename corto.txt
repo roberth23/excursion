@@ -1,28 +1,39 @@
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl delete job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing --ignore-not-found
-job.batch "loy-sfc-v4-recevenr-b7550213-pe-2026-12-22" deleted
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
+No es el nombre: el Job se recrea porque el worker recibe el mensaje en cuanto lo suelta, y lo hace por una conexión permanente. Por eso las 15 pasadas dieron 0. Cuando borras el Job, el worker hace NACK y el mensaje vuelve a su mano antes de que tu `pull` llegue. Con los del 25 y los de Falabella ganamos la carrera, y con este perdimos.
 
+Lo que sí funciona es lo del 15 de diciembre: escalar el worker a 0 para que no compita, y esperar a que Pub/Sub libere el mensaje (hasta unos 10 minutos). Son las 18:11 y la carga fuerte del día ya pasó, así que es buen momento. Los pasos:
 
+1. Verifica que no hay otros Jobs en curso (solo debe salir el del 22):
 
-----
+```
+kubectl get jobs -n loy-tactical-processing | grep " 0/1"
+```
 
-se creo de nuevo no entiendo en serio sera que estamos fallando en el nombre o algo asi?
+2. Escala el worker a 0:
 
-loy-sfc-v4-recevenr-b7550213-pe-2026-12-22-mnk9m
+```
+kubectl scale deploy/loy-sfc-v4-worker -n loy-tactical-processing --replicas=0
+```
 
-rolrodrigueza@CLDPGD2Y4JNF49 Downloads % python3 purgar.py                                                                
-pasada 1: pulled=0 ack=0 total=0
-pasada 2: pulled=0 ack=0 total=0
-pasada 3: pulled=0 ack=0 total=0
-pasada 4: pulled=0 ack=0 total=0
-pasada 5: pulled=0 ack=0 total=0
-pasada 6: pulled=0 ack=0 total=0
-pasada 7: pulled=0 ack=0 total=0
-pasada 8: pulled=0 ack=0 total=0
-pasada 9: pulled=0 ack=0 total=0
-pasada 10: pulled=0 ack=0 total=0
-pasada 11: pulled=0 ack=0 total=0
-pasada 12: pulled=0 ack=0 total=0
-pasada 13: pulled=0 ack=0 total=0
-pasada 14: pulled=0 ack=0 total=0
-pasada 15: pulled=0 ack=0 total=0
+3. Borra el Job del 22 (como el worker está apagado, no se recrea):
+
+```
+kubectl delete job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing --ignore-not-found
+```
+
+4. Espera unos 11 minutos. Mientras, en `purgar.py` cambia `time.sleep(2)` por `time.sleep(15)`, para que las 60 pasadas cubran unos 15 minutos.
+
+5. Lanza el script:
+
+```
+python3 purgar.py
+```
+
+Debe salir `ACK PE b7550213.recevenr.0142.20261222.gz`. Si salen 2 o 3, mejor: son copias del mismo mensaje.
+
+6. Cuando confirme, vuelve a levantar el worker:
+
+```
+kubectl scale deploy/loy-sfc-v4-worker -n loy-tactical-processing --replicas=1
+```
+
+Si prefieres no tocar el worker hoy, el único costo de dejarlo es ese slot ocupado. Dime cuál prefieres.
