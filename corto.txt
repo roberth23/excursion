@@ -1,2 +1,20 @@
-Row	redemption_id	redemption_request_cd	redemption_date	redemption_points_amt	redemption_full_price_ccy_amt	redemption_disct_price_ccy_amt	return_flag	return_status_desc
-1	202612020729000300100818	16	2026-12-02	-9064	9064.0	8157.6	false	null
+with sfc as (
+  select
+    codcuent,
+    safe_cast(trim(substr(salida,4,6)) as int64) as numsolic,
+    trim(substr(salida,543,24)) as numrefop,
+    safe_cast(trim(substr(salida,193,2)) as int64) as codesta,
+    safe_cast(trim(substr(salida,162,13)) as int64) as puntotpr,
+    safe_cast(trim(substr(salida,116,20)) as int64) as cod_premio,
+    file_date
+  from `fif-loy-cl-datalake-prod.raw_loy_cl_sfc_prd.b7543504_canjdiar_0015`
+  where file_date >= '2026-12-01'
+    and TIPDETAL = 'C'
+    and trim(substr(salida,543,24)) = '202612020729000300100818'
+)
+select
+  s.numrefop, s.codesta, s.cod_premio, s.puntotpr as puntos_sfc, s.file_date,
+  c.TRX_CODPREMI as premio_canjes, c.trx_punt_obten as puntos_canjes, c.trx_feccanje
+from sfc s
+left join `fif-loy-cl-cg-discovery.dataset_prueba.canjes` c
+  on c.LOY_CODCUENT = s.codcuent and c.TRX_NUM_SOL = s.numsolic;
