@@ -38,12 +38,31 @@ Para que ella lo vea en un cuadro, corre esta consulta. Toma todos los canjes de
 
 
 
+Su pregunta es válida, y la respuesta sale de tus propios datos. **Sí, el de 1.100 ya lo estaba tomando.** Tu captura de `sodimac_pmasp_premios` muestra `20015257 | CANJE SODIMAC 1100 PUNTOS | 1100`, y el cruce dio que los 2.126 SKUs del Excel ya estaban cargados en esa tabla. No es solo el tramo de 1.000.
 
-cruzaste todos los nuevos skus de los nuevos tramos e identificaste que ya estaban bien clasificados?
- 
-eso no entiendo de tu cuadro
- 
-encuentro raro que si antes cruzaba el sku de solo el tramo de 1000 ahora no te cambie nada con un canje de 1100 por ejemplo, ese de 1100 ya lo estaba tomando entonces?
- 
-si es asi, entonces no tomaba el tarificador directamente
- 
+Lo que no sé es quién cargó esos SKUs en `sodimac_pmasp_premios` ni cuándo, ni si vinieron del tarificador o de otra fuente. Con lo que tengo solo puedo decir que ya estaban cargados antes del 14-sep, porque desde ese día hay canjes con SKU nuevo clasificados como P+P. Si ella pregunta por el tarificador, eso lo sabrá quien cargó la tabla.
+
+Para mostrárselo con datos, corre esto. Son canjes reales de tramos que no son el de 1.000, ya clasificados bien:
+
+```sql
+select
+  a.award_cd,
+  p.desc_premio,
+  p.costo_puntos,
+  e.payment_method_name,
+  count(*) as canjes
+from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e, unnest(e.award_rec) a
+join `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios` p
+  on p.cod_premio = safe_cast(a.award_cd as int64)
+where e.bu_channel_name = 'SODIMAC'
+  and e.redemption_date >= '2026-09-14'
+  and a.award_cd in ('20015256', '20015257', '20015261', '20015266')
+group by 1, 2, 3, 4
+order by 1, 4;
+```
+
+Si el de 1.100 (`20015257`) aparece con canjes como `PUNTOS+PESOS`, queda demostrado que ya se tomaba.
+
+Respuesta corta para ella:
+
+> Ale, sí, el de 1.100 ya lo tomaba. Todos los SKU del Excel, incluidos 1.100, 1.200 y los demás tramos, ya estaban cargados en sodimac_pmasp_premios antes del 14-sep. Te adjunto canjes reales de varios tramos ya clasificados como P+P.
