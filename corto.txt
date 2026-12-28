@@ -1,9 +1,32 @@
-rolrodrigueza@CLDPGD2Y4JNF49 Downloads % kubectl get job test-normal-recevenr-pe -n loy-tactical-processing
-Error from server (NotFound): jobs.batch "test-normal-recevenr-pe" not found
-rolrodrigueza@CLDPGD2Y4JNF49 Downloads % 
+Entonces el de `-v4gwt` es un Job real del 27, recreado por el worker con la imagen `:latest` vieja. Mi Job de prueba normal todavía no se lanzó, por eso el `NotFound`. El `test-vacio-recevenr-pe-2kb9f` es el pod de la prueba 1, que ya terminó.
 
-el test se llama test-vacio-recevenr-pe-2kb9f
+Por ahora no lances la prueba 2 sobre el 27: los dos Jobs borrarían y recargarían la misma partición a la vez y se pisarían. Espera a que termine el real:
 
-se llama el que empezo a correr solo:
+```
+kubectl get pods -n loy-tactical-processing | grep recevenr-b7550213-pe-2026-12-27
+```
 
-loy-sfc-v4-recevenr-b7550213-pe-2026-12-27-v4gwt
+Para la prueba 2 usa mejor el archivo del 26, que es más chico (171,616 filas) y más rápido. En el comando del Job cambia la fecha final, `20261227` por `20261226`, y lo demás igual:
+
+```
+kubectl get job loy-sfc-v4-recevenr-b7550213-pe-2026-12-22 -n loy-tactical-processing -o json | jq 'del(.status, .metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.ownerReferences, .metadata.managedFields, .metadata.annotations, .spec.selector, .metadata.labels["controller-uid"], .metadata.labels["batch.kubernetes.io/controller-uid"], .metadata.labels["job-name"], .metadata.labels["batch.kubernetes.io/job-name"], .spec.template.metadata.labels["controller-uid"], .spec.template.metadata.labels["batch.kubernetes.io/controller-uid"], .spec.template.metadata.labels["job-name"], .spec.template.metadata.labels["batch.kubernetes.io/job-name"]) | .metadata.name="test-normal-recevenr-pe" | .spec.template.spec.containers[0].name="test-normal" | .spec.template.spec.containers[0].image="gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test" | .spec.template.spec.containers[0].command |= map(sub("20261222";"20261226"))' > /tmp/test_normal.json
+```
+
+```
+kubectl apply -f /tmp/test_normal.json
+```
+
+```
+kubectl logs -f -l job-name=test-normal-recevenr-pe -n loy-tactical-processing
+```
+
+Al terminar, `2026-12-26` debe volver a tener 171616 filas.
+
+Aparte, me llama la atención que el 27 se esté reprocesando. Si quieres saber por qué, esta query lo muestra:
+
+```sql
+SELECT status, arrival_time, created_at
+FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_history_listener_v4`
+WHERE interface_code='B7550213.RECEVENR' AND country='PE' AND file_date='2026-12-27'
+ORDER BY created_at DESC LIMIT 10
+```
