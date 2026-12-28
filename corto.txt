@@ -3,7 +3,8 @@ with sfc as (
     trim(substr(salida,543,24)) as numrefop,
     safe_cast(trim(substr(salida,162,13)) as int64) as puntotpr
   from `fif-loy-cl-datalake-prod.raw_loy_cl_sfc_prd.b7543504_canjdiar_0015`
-  where TIPDETAL = 'C'
+  where file_date >= '2026-07-01'
+    and TIPDETAL = 'C'
     and safe_cast(trim(substr(salida,462,15)) as int64) = 10008801
     and safe_cast(trim(substr(salida,193,2)) as int64) = 8
   qualify row_number() over(partition by trim(substr(salida,543,24)) order by file_date desc) = 1
