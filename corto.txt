@@ -1,25 +1,28 @@
+La hipótesis está confirmada. `last_processed_file` está en el archivo del 25 (el vacío), con `updated_at` de las 20:20 UTC, después de que el del 27 terminó a las 20:16. Los Jobs fallidos pisan el marcador del archivo bueno, y el listener vuelve a publicar el 27 cada 30 minutos.
 
+Es una razón más para desplegar ya. Corre los dos comandos de promoción en orden:
 
-```sql
-SELECT last_processed_file, last_processed_arrival, updated_at
-FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_parameters_listener_v4`
-WHERE interface_code='B7550213.RECEVENR' AND country='PE'
-```
-
-Row	last_processed_file	last_processed_arrival	updated_at
-1	b7550213.recevenr.0142.20261225.gz	2026-12-26 11:00:15 UTC	2026-12-28 20:20:44.695955 UTC
-
-
-Como las dos pruebas pasaron, puedes promover. Primero, guarda el rollback de lo que hoy es `:latest`:
+1. Rollback (guarda el `:latest` actual):
 
 ```
 docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:rollback-20261228 gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest
 ```
 
-Después, promueve `:test` a `:latest`:
+2. Promover `:test` a `:latest`:
 
 ```
 docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test
 ```
 
-Estos comandos copian la imagen dentro del registro, sin descargarla. Desde ese momento, cualquier Job nuevo usa el código nuevo. Si algo sale mal, el rollback es el mismo comando al revés, con `:rollback-20261228` como origen y `:latest` como destino.
+Lo que debería pasar después, en las siguientes recreaciones de los Jobs problemáticos (25 y 22):
+
+- Terminan en `Completed` en vez de `Error`, y el worker los marca `succeeded` y hace ACK.
+- El marcador queda una vez más en el archivo vacío, y el listener reprocesa el 27 una sola vez más. Ahí se estabiliza y el bucle termina.
+
+Para verificar en unos 30 a 40 minutos:
+
+```
+kubectl get jobs -n loy-tactical-processing | grep -E "2026-12-22|2026-12-25"
+```
+
+Y repite la query de `last_processed_file`: debe quedar en el archivo del 27 y dejar de cambiar. Pásame esas dos salidas.
