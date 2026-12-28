@@ -1,20 +1,8 @@
-with sfc as (
-  select
-    codcuent,
-    safe_cast(trim(substr(salida,4,6)) as int64) as numsolic,
-    trim(substr(salida,543,24)) as numrefop,
-    safe_cast(trim(substr(salida,193,2)) as int64) as codesta,
-    safe_cast(trim(substr(salida,162,13)) as int64) as puntotpr,
-    safe_cast(trim(substr(salida,116,20)) as int64) as cod_premio,
-    file_date
-  from `fif-loy-cl-datalake-prod.raw_loy_cl_sfc_prd.b7543504_canjdiar_0015`
-  where file_date >= '2026-12-01'
-    and TIPDETAL = 'C'
-    and trim(substr(salida,543,24)) = '202612020729000300100818'
-)
 select
-  s.numrefop, s.codesta, s.cod_premio, s.puntotpr as puntos_sfc, s.file_date,
-  c.TRX_CODPREMI as premio_canjes, c.trx_punt_obten as puntos_canjes, c.trx_feccanje
-from sfc s
-left join `fif-loy-cl-cg-discovery.dataset_prueba.canjes` c
-  on c.LOY_CODCUENT = s.codcuent and c.TRX_NUM_SOL = s.numsolic;
+  LOY_CODCUENT, TRX_NUM_SOL, TRX_CODPREMI, trx_punt_obten, trx_feccanje, trx_codestad
+from `fif-loy-cl-cg-discovery.dataset_prueba.canjes`
+where trx_feccanje = '20261202'
+  and safe_cast(trx_codprove as int64) = 10008801
+  and safe_cast(TRX_CODPREMI as int64) = 20015442
+  and safe_cast(TRX_NUM_SOL as int64) = 16
+  and abs(safe_cast(trx_punt_obten as numeric)) = 9064;
