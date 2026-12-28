@@ -1,28 +1,3 @@
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl get jobs -n loy-tactical-processing | grep recevenr
-loy-sfc-v4-recevenr-b7550213-cl-2026-12-15       1/1           19m        127m
-loy-sfc-v4-recevenr-b7550213-cl-2026-12-26       1/1           4m5s       37h
-loy-sfc-v4-recevenr-b7550213-cl-2026-12-27       1/1           3m21s      13h
-loy-sfc-v4-recevenr-b7550213-co-2026-12-26       1/1           92s        32h
-loy-sfc-v4-recevenr-b7550213-co-2026-12-27       1/1           2m3s       9h
-loy-sfc-v4-recevenr-b7550213-pe-2026-12-22       0/1           120m       120m
-loy-sfc-v4-recevenr-b7550213-pe-2026-12-25       0/1           91s        91s
-loy-sfc-v4-recevenr-b7550213-pe-2026-12-26       1/1           82s        8h
-loy-sfc-v4-recevenr-b7550213-pe-2026-12-27       1/1           3m51s      5m38s
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
+kubectl get pods -n loy-tactical-processing | grep 2026-12-22
 
-
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl get jobs -n loy-tactical-processing | grep falabel 
-loy-sfc-v4-oys-falabella-cl-2026-12-17           1/1           38s        127m
-loy-sfc-v4-oys-falabella-cl-2026-12-26           1/1           33s        9h
-loy-sfc-v4-oys-falabella-cl-2026-12-27           1/1           33s        6h1m
-loy-sfc-v4-oys-falabella-co-2026-12-22           0/1           4h32m      4h32m
-loy-sfc-v4-oys-falabella-co-2026-12-23           1/1           32s        6m40s
-loy-sfc-v4-oys-falabella-co-2026-12-24           1/1           30s        29h
-loy-sfc-v4-oys-falabella-co-2026-12-26           1/1           33s        8h
-loy-sfc-v4-oys-falabella-co-20261223-man         1/1           31s        7h6m
-loy-sfc-v4-oys-falabella-co-20261227-man         1/1           27s        4h39m
-loy-sfc-v4-oys-sagafalabella1-pe-2026-12-26      1/1           33s        29h
-loy-sfc-v4-oys-sagafalabella1-pe-2026-12-27      1/1           28s        5h31m
-loy-sfc-v4-oys-sagafalabella2-pe-2026-12-26      1/1           30s        6h1m
-loy-sfc-v4-oys-sagafalabella2-pe-2026-12-27      1/1           26s        5h32m
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
+kubectl logs -n loy-tactical-processing -l job-name=loy-sfc-v4-oys-falabella-co-2026-12-22 --tail=15
