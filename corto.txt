@@ -1,23 +1,13 @@
-with sfc as (
-  select
-    trim(substr(salida,543,24)) as numrefop,
-    safe_cast(trim(substr(salida,162,13)) as int64) as puntotpr
-  from `fif-loy-cl-datalake-prod.raw_loy_cl_sfc_prd.b7543504_canjdiar_0015`
-  where file_date >= '2026-07-01'
-    and TIPDETAL = 'C'
-    and safe_cast(trim(substr(salida,462,15)) as int64) = 10008801
-    and safe_cast(trim(substr(salida,193,2)) as int64) = 8
-  qualify row_number() over(partition by trim(substr(salida,543,24)) order by file_date desc) = 1
-)
-select
-  format_date('%Y-%m', e.redemption_date) as mes,
-  e.payment_method_name,
-  count(*) as filas,
-  countif(abs(e.redemption_points_amt) = s.puntotpr) as puntos_iguales_a_sfc
-from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e
-join sfc s on s.numrefop = e.redemption_id
-where e.bu_channel_name = 'SODIMAC'
-  and e.return_flag = false
-  and e.redemption_date >= '2026-07-01'
-group by 1, 2
-order by 1, 2;
+mes	payment_method_name	filas	puntos_iguales_a_sfc
+2026-07	PUNTOS	36086	134
+2026-07	PUNTOS+PESOS	11806	22
+2026-08	PUNTOS	30009	42
+2026-08	PUNTOS+PESOS	11608	28
+2026-09	PUNTOS	39780	35501
+2026-09	PUNTOS+PESOS	30192	26014
+2026-10	PUNTOS	58064	57754
+2026-10	PUNTOS+PESOS	60974	60964
+2026-11	PUNTOS	31101	30917
+2026-11	PUNTOS+PESOS	68421	68414
+2026-12	PUNTOS	27035	26625
+2026-12	PUNTOS+PESOS	64919	64900
