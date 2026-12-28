@@ -1,14 +1,13 @@
-mes	payment_method_name	tipo	filas	full_1a1_ok	desc_09_ok	full_nulo
-2026-07	PUNTOS	sku_viejo	36298	35917	0	0
-2026-07	PUNTOS+PESOS	sku_viejo	13295	13290	13290	0
-2026-08	PUNTOS	sku_viejo	30174	30055	0	0
-2026-08	PUNTOS+PESOS	sku_viejo	13190	13187	13187	0
-2026-09	PUNTOS	sku_viejo	40077	4257	0	0
-2026-09	PUNTOS+PESOS	sku_nuevo	28173	28173	28173	0
-2026-09	PUNTOS+PESOS	sku_viejo	4653	4653	4653	0
-2026-10	PUNTOS	sku_viejo	58464	0	0	0
-2026-10	PUNTOS+PESOS	sku_nuevo	65320	65320	65320	0
-2026-11	PUNTOS	sku_viejo	31275	0	0	31
-2026-11	PUNTOS+PESOS	sku_nuevo	73671	73671	73671	0
-2026-12	PUNTOS	sku_viejo	27161	0	0	559
-2026-12	PUNTOS+PESOS	sku_nuevo	69619	69619	69619	0
+select
+  a.award_cd,
+  abs(redemption_points_amt) as puntos,
+  redemption_full_price_ccy_amt as full_price,
+  count(*) as filas
+from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity`, unnest(award_rec) a
+where bu_channel_name = 'SODIMAC'
+  and payment_method_name = 'PUNTOS+PESOS'
+  and redemption_date >= '2026-07-01'
+  and safe_cast(a.award_cd as int64) < 20015000
+group by 1, 2, 3
+order by filas desc
+limit 30;
