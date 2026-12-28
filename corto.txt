@@ -1,38 +1,19 @@
-Perfecto. Mientras el worker esté apagado, los mensajes nuevos quedan en la cola sin perderse. Cuando pasen unos 11 minutos (hacia las 18:26), lanza:
+minuto del worker corriiendo 3:50 minutos
 
-```
-python3 purgar.py
-```
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % kubectl get jobs -n loy-tactical-processing | grep 2026-12-22
 
-
-rolrodrigueza@CLDPGD2Y4JNF49 Downloads % python3 purgar.py
-pasada 1: pulled=0 ack=0 total=0
-pasada 2: pulled=0 ack=0 total=0
-pasada 3: pulled=0 ack=0 total=0
-pasada 4: pulled=0 ack=0 total=0
-pasada 5: pulled=0 ack=0 total=0
-pasada 6: pulled=0 ack=0 total=0
-pasada 7: pulled=0 ack=0 total=0
-pasada 8: pulled=0 ack=0 total=0
-pasada 9: pulled=0 ack=0 total=0
-pasada 10: pulled=1 ack=0 total=0
-pasada 11: pulled=0 ack=0 total=0
-pasada 12: pulled=0 ack=0 total=0
-pasada 13: pulled=0 ack=0 total=0
-pasada 14: pulled=0 ack=0 total=0
-pasada 15: pulled=0 ack=0 total=0
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % 
 
 
-Cuando salga el `ACK PE b7550213.recevenr.0142.20261222.gz`, corta con `Ctrl+C` si quieres y levanta el worker:
 
-```
-kubectl scale deploy/loy-sfc-v4-worker -n loy-tactical-processing --replicas=1
-```
+minuto del worker corriiendo 6:00 minutos
 
-Después confirma que el Job del 22 no reaparezca:
 
-```
-kubectl get jobs -n loy-tactical-processing | grep 2026-12-22
-```
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % kubectl get jobs -n loy-tactical-processing | grep 2026-12-22
 
-Pásame la salida del script y de este último comando.
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % 
+
+
+----
+pero si volvio a crear el del 27 de peru eso si es raro ya lo ha creado varias veces en el dia:
+loy-sfc-v4-recevenr-b7550213-pe-2026-12-27-nhfm2
