@@ -1,40 +1,16 @@
-Quedó promovido, y el rollback está guardado como `loy_sfc_v4_main:rollback-20261228`. El worker y el listener no necesitan reinicio, porque el cambio está solo en la imagen de los Jobs.
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % kubectl get jobs -n loy-tactical-processing | grep -E "2026-12-22|2026-12-25"
 
-Verifica que `:latest` ahora es la imagen nueva. El digest debe empezar con `2238d12c`, el mismo del build de prueba:
+loy-sfc-v4-movdiaev-co-2026-12-25                1/1           107s       29h
+loy-sfc-v4-recevenr-b7550213-pe-2026-12-22       0/1           69m        69m
+loy-sfc-v4-recevenr-b7550213-pe-2026-12-25       1/1           12s        35m
+rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
 
-```
-docker buildx imagetools inspect gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest | head -5
-```
 
-Después, borra los Jobs de prueba para que no queden:
 
-```
-kubectl delete job test-vacio-recevenr-pe test-normal-recevenr-pe -n loy-tactical-processing --ignore-not-found
-```
-
-En unos 30 a 40 minutos (alrededor de las 18:00), pásame estas dos salidas para cerrar:
-
-```
-kubectl get jobs -n loy-tactical-processing | grep -E "2026-12-22|2026-12-25"
-```
-
-```sql
 SELECT last_processed_file, last_processed_arrival, updated_at
 FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_parameters_listener_v4`
 WHERE interface_code='B7550213.RECEVENR' AND country='PE'
-```
 
-Si los Jobs del 22 y 25 pasaron a `1/1`, y el archivo de la query quedó en el del 27 sin cambiar, el bucle terminó.
-
-
-Sí, y ese cruce se hizo, pero tu cuadro no lo muestra. Muestra los canjes P+P ya clasificados. El cruce se hizo en `check_skus_sodimac.sql`, cuyo resultado fue:
-
-- 2.126 SKUs del Excel
-- 2.126 ya en `sodimac_pmasp_premios`
-- 0 nuevos
-
-Para que ella lo vea en un cuadro, corre esta consulta. Toma todos los canjes de Sodimac con SKU nuevo y los separa según si su SKU está en la tabla de premios (que ya contiene los del Excel) y cómo quedaron clasificados:
-
-
-la de tramos es la antigua, de antes de simplificación. Por eso es diferente: ahí 4.000 puntos valían $5.500 (puntos y pesos no iban 1 a 1). Con simplificación pasó a 1 a 1, y los SKU nuevos (20015xxx) ya no usan esa tabla. El precio sale directo de los puntos.
+Row	last_processed_file	last_processed_arrival	updated_at
+1	b7550213.recevenr.0142.20261227.gz	2026-12-28 11:00:36 UTC	2026-12-28 20:35:46.953373 UTC
 
