@@ -1,18 +1,13 @@
-La hipótesis está confirmada. `last_processed_file` está en el archivo del 25 (el vacío), con `updated_at` de las 20:20 UTC, después de que el del 27 terminó a las 20:16. Los Jobs fallidos pisan el marcador del archivo bueno, y el listener vuelve a publicar el 27 cada 30 minutos.
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:rollback-20261228 gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest
 
-Es una razón más para desplegar ya. Corre los dos comandos de promoción en orden:
+[+] Building 4.1s (1/1) FINISHED                                                                                                                                                           
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_main                                                                                                               4.1s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test
 
-1. Rollback (guarda el `:latest` actual):
+[+] Building 3.8s (1/1) FINISHED                                                                                                                                                           
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_main                                                                                                               3.8s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % 
 
-```
-docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:rollback-20261228 gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest
-```
-
-2. Promover `:test` a `:latest`:
-
-```
-docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test
-```
 
 Lo que debería pasar después, en las siguientes recreaciones de los Jobs problemáticos (25 y 22):
 
