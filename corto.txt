@@ -1,8 +1,2 @@
-select
-  LOY_CODCUENT, TRX_NUM_SOL, TRX_CODPREMI, trx_punt_obten, trx_feccanje, trx_codestad
-from `fif-loy-cl-cg-discovery.dataset_prueba.canjes`
-where trx_feccanje = '20261202'
-  and safe_cast(trx_codprove as int64) = 10008801
-  and safe_cast(TRX_CODPREMI as int64) = 20015442
-  and safe_cast(TRX_NUM_SOL as int64) = 16
-  and abs(safe_cast(trx_punt_obten as numeric)) = 9064;
+Row	LOY_CODCUENT	TRX_NUM_SOL	TRX_CODPREMI	trx_punt_obten	trx_feccanje	trx_codestad
+1	FTl4ajH78MJkKjTxhD7cZE3JSE7cSdBtNF44ssYKTl8=	16	000000000020015442	9064	20261202	08
