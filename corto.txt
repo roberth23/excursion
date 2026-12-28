@@ -1,6 +1,4 @@
-Lo del 22 quedó resuelto: a los 6 minutos de tener el worker arriba, el Job no reapareció, así que su mensaje ya no está en la cola.
 
-Que se recreara el del 27 sí es raro, porque a las 21:03 UTC el bucle parecía cortado (`last_processed_file` estable y sin republicaciones). Algo volvió a mover el marcador, y para saber qué, necesito ver la secuencia. Corre estas dos queries:
 
 ```sql
 SELECT file_date, filename, status, created_at
@@ -10,10 +8,17 @@ WHERE interface_code='B7550213.RECEVENR' AND country='PE'
 ORDER BY created_at DESC
 ```
 
+
+Row	file_date	filename	status	created_at
+1	2026-12-27	b7550213.recevenr.0142.20261227.gz	queued	2026-12-28 21:30:29.621905 UTC
+2	2026-12-22	b7550213.recevenr.0142.20261222.gz	failed	2026-12-28 21:06:41.216845 UTC
+3	2026-12-22	b7550213.recevenr.0142.20261222.gz	failed	2026-12-28 21:06:27.357321 UTC
+
 ```sql
 SELECT last_processed_file, last_processed_arrival, updated_at
 FROM `fif-loy-cl-datalake-prod.raw_loy_sfc_config.ingest_parameters_listener_v4`
 WHERE interface_code='B7550213.RECEVENR' AND country='PE'
 ```
 
-La primera muestra qué mensajes entraron y en qué orden (por ejemplo, un `queued` del 27 justo antes del Job). La segunda muestra si el marcador volvió a un archivo viejo. Pásame ambas y vemos de dónde viene.
+Row	last_processed_file	last_processed_arrival	updated_at
+1	b7550213.recevenr.0142.20261222.gz	2026-12-23 11:00:17 UTC	2026-12-28 21:06:42.829997 UTC
