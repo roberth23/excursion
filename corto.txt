@@ -1,6 +1,33 @@
-select count(*) as canjes
-from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity`, unnest(award_rec) a
-where bu_channel_name = 'SODIMAC'
-  and payment_method_name = 'PUNTOS'
-  and redemption_date between '2024-09-01' and '2026-09-10'
-  and safe_cast(a.award_cd as int64) in unnest([/* SKUs nuevos del Excel, separados por coma */]);
+select * from `fif-loy-cl-consumption.utilities.tramos_pp_sodimac`
+
+vienen 111 tramos
+
+ejemplo:
+
+Row	tramo	sku	puntos	pesos
+1	82	000000000020002174	460000	2300000
+2	67	000000000020002159	218000	1100000
+3	24	000000000020002114	24000	60000
+4	36	000000000020002127	42000	150000
+5	71	000000000020002163	265000	1325000
+6	79	000000000020002171	400000	2000000
+
+y tambien hay otra tabla que se llama:
+
+select * from `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios`
+
+y esa si trae 2346 filas por ejemplo:
+
+Row	cod_premio	desc_premio	costo_puntos
+1	1	CANJE 1.000 PUNTOS $1.500	1000
+2	20002091	CANJE SODIMAC 1000 PUNTOS	1000
+3	20015256	CANJE SODIMAC 1000 PUNTOS	1000
+4	20015257	CANJE SODIMAC 1100 PUNTOS	1100
+5	20015258	CANJE SODIMAC 1200 PUNTOS	1200
+6	20015259	CANJE SODIMAC 1300 PUNTOS	1300
+7	20015260	CANJE SODIMAC 1400 PUNTOS	1400
+8	20015261	CANJE SODIMAC 1500 PUNTOS	1500
+9	20015262	CANJE SODIMAC 1600 PUNTOS	1600
+10	20015263	CANJE SODIMAC 1700 PUNTOS	1700
+11	20015264	CANJE SODIMAC 1800 PUNTOS	1800
+12	20015265	CANJE SODIMAC 1900 PUNTOS	1900
