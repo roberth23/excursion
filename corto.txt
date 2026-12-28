@@ -3,4 +3,4 @@ from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity`, unnest(award_r
 where bu_channel_name = 'SODIMAC'
   and payment_method_name = 'PUNTOS'
   and redemption_date between '2024-09-01' and '2026-09-10'
-  and safe_cast(a.award_cd as int64) in (select cod_premio from `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios`);
+  and safe_cast(a.award_cd as int64) in unnest([/* SKUs nuevos del Excel, separados por coma */]);
