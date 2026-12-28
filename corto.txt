@@ -27,24 +27,32 @@ WHERE interface_code='B7550213.RECEVENR' AND country='PE'
 Si los Jobs del 22 y 25 pasaron a `1/1`, y el archivo de la query quedó en el del 27 sin cambiar, el bucle terminó.
 
 
+Sí, y ese cruce se hizo, pero tu cuadro no lo muestra. Muestra los canjes P+P ya clasificados. El cruce se hizo en `check_skus_sodimac.sql`, cuyo resultado fue:
 
+- 2.126 SKUs del Excel
+- 2.126 ya en `sodimac_pmasp_premios`
+- 0 nuevos
+
+Para que ella lo vea en un cuadro, corre esta consulta. Toma todos los canjes de Sodimac con SKU nuevo y los separa según si su SKU está en la tabla de premios (que ya contiene los del Excel) y cómo quedaron clasificados:
+
+```sql
 select
   format_date('%Y-%m', e.redemption_date) as mes,
-  count(*) as canjes_pp,
-  countif(abs(e.redemption_points_amt) = p.costo_puntos) as puntos_en_su_tramo,
-  countif(e.redemption_full_price_ccy_amt = abs(e.redemption_points_amt)) as precio_full_1_a_1,
-  countif(round(e.redemption_disct_price_ccy_amt, 2) = round(abs(e.redemption_points_amt) * 0.9, 2)) as descuento_90,
-  countif(
-    abs(e.redemption_points_amt) = p.costo_puntos
-    and e.redemption_full_price_ccy_amt = abs(e.redemption_points_amt)
-    and round(e.redemption_disct_price_ccy_amt, 2) = round(abs(e.redemption_points_amt) * 0.9, 2)
-  ) as cumplen_todo
+  if(p.cod_premio is not null, 'SKU en tabla de premios', 'SKU NO esta en la tabla') as sku,
+  e.payment_method_name,
+  count(*) as canjes
 from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e, unnest(e.award_rec) a
-join `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios` p
+left join `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios` p
   on p.cod_premio = safe_cast(a.award_cd as int64)
 where e.bu_channel_name = 'SODIMAC'
-  and e.payment_method_name = 'PUNTOS+PESOS'
   and e.redemption_date >= '2026-09-14'
-group by 1
-order by 1;
+  and safe_cast(a.award_cd as int64) >= 20015000
+group by 1, 2, 3
+order by 1, 2, 3;
+```
 
+El resultado correcto es una sola fila por mes: SKU en la tabla de premios y `PUNTOS+PESOS`. No debe haber filas con `PUNTOS`, ni con "SKU NO esta en la tabla". Eso demuestra que todos los canjes de los SKUs nuevos ya están bien clasificados.
+
+Mensaje para ella:
+
+> Ale, sí. Crucé los 2.126 SKU del Excel contra sodimac_pmasp_premios: los 2.126 ya estaban cargados, ninguno nuevo. El cuadro anterior mostraba solo los canjes P+P. Te mando uno nuevo que muestra todos los canjes con SKU nuevo desde el 14-sep y cómo quedaron clasificados.
