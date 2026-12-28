@@ -25,3 +25,26 @@ WHERE interface_code='B7550213.RECEVENR' AND country='PE'
 ```
 
 Si los Jobs del 22 y 25 pasaron a `1/1`, y el archivo de la query quedó en el del 27 sin cambiar, el bucle terminó.
+
+
+
+select
+  format_date('%Y-%m', e.redemption_date) as mes,
+  count(*) as canjes_pp,
+  countif(abs(e.redemption_points_amt) = p.costo_puntos) as puntos_en_su_tramo,
+  countif(e.redemption_full_price_ccy_amt = abs(e.redemption_points_amt)) as precio_full_1_a_1,
+  countif(round(e.redemption_disct_price_ccy_amt, 2) = round(abs(e.redemption_points_amt) * 0.9, 2)) as descuento_90,
+  countif(
+    abs(e.redemption_points_amt) = p.costo_puntos
+    and e.redemption_full_price_ccy_amt = abs(e.redemption_points_amt)
+    and round(e.redemption_disct_price_ccy_amt, 2) = round(abs(e.redemption_points_amt) * 0.9, 2)
+  ) as cumplen_todo
+from `fif-loy-cl-datalake-prod.trf_loy_cl_prd.redemption_entity` e, unnest(e.award_rec) a
+join `fif-loy-cl-datalake-prod.temporal.sodimac_pmasp_premios` p
+  on p.cod_premio = safe_cast(a.award_cd as int64)
+where e.bu_channel_name = 'SODIMAC'
+  and e.payment_method_name = 'PUNTOS+PESOS'
+  and e.redemption_date >= '2026-09-14'
+group by 1
+order by 1;
+
