@@ -2,6 +2,7 @@ rolrodrigueza@CLDPGD2Y4JNF49 Downloads % kubectl get job test-normal-recevenr-pe
 Error from server (NotFound): jobs.batch "test-normal-recevenr-pe" not found
 rolrodrigueza@CLDPGD2Y4JNF49 Downloads % 
 
+el test se llama test-vacio-recevenr-pe-2kb9f
 
 se llama el que empezo a correr solo:
 
