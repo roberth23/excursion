@@ -1,24 +1,134 @@
-Contexto: en la imagen loy_sfc_v4_main, main_v4.py ya termina con exit 0 sin cargar nada cuando el archivo viene vacío (función exit_empty_file). Hoy el worker lo registra como 'succeeded' y Teams lo muestra en verde. Se quiere un estado propio 'empty', mostrado en Teams como "⚠️ File empty".
+Empiezo revisando la estructura del repo y todos los usos de estados antes de editar.
 
-Cambios pedidos:
+Ran terminal command: find . -type f -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/__pycache__/*' -not -path '*/.venv/*' | head -150; find . -maxdepth 3 -name .git
 
-1. main_v4.py: en exit_empty_file, antes de sys.exit(0), escribir en /dev/termination-log el texto "EMPTY_FILE" (dentro de try/except; si falla la escritura, ignorar y seguir con el exit 0). No cambiar nada más ni el template del Job (el terminationMessagePath por defecto ya es /dev/termination-log).
+Search for `succeeded|failed'|'failed|"failed"|queued|has_news|update_history|exit_empty_...`
 
-2. worker_v4.py: en todos los lugares donde, tras terminar un Job con éxito, se llama a update_history con 'succeeded' (incluido el caso en que process_message encuentra un Job existente ya succeeded), detectar si el Job terminó por archivo vacío:
-   - listar los pods del Job con el label job-name=<job_name> en el namespace (CoreV1Api) y leer container_statuses[].state.terminated.message del contenedor;
-   - si el mensaje (strip) empieza con "EMPTY_FILE", registrar el estado 'empty' en vez de 'succeeded' en ingest_history_listener_v4;
-   - si hay cualquier error al leer el pod, o el pod ya no existe, registrar 'succeeded' como hoy (nunca fallar por esto) y dejar un log.
-   En ambos casos se mantiene el ACK del mensaje y la llamada a update_last_processed, igual que con 'succeeded'. No cambiar el esquema de la tabla.
+Read 
+Completed with input: {
+  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4/src/worker_v4.py"
+}
 
-3. listener_v4.py: soportar el estado 'empty':
-   - en el diccionario de íconos de send_teams_alert agregar 'empty': '⚠️ File empty';
-   - en get_today_status, mapear 'empty' a 'empty' (hoy mapea queued→running, failed→failed, etc.);
-   - en get_recent_completions y en cualquier consulta o lógica que filtre por ('succeeded','failed','queued') o use has_news, incluir 'empty' tratándolo como un estado terminal (como succeeded);
-   - revisar que get_in_progress_files y is_new_file no se vean afectados.
-   Buscar en todo el repo otros usos de los estados 'succeeded'/'failed' y listar cuáles habría que revisar.
+Read 
+Completed with input: {
+  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4/src/listener_v4.py",
+  "forceReadLargeFiles": true
+}
 
-4. Monitor (carpeta del monitor, monitor.py y alert_teams.py): SOLO REVISAR, NO MODIFICAR. Informar cómo transforma el status de ingest_history_listener_v4 al status de sfc_ingest_monitor y cómo se vería un status 'empty' en vw_sfc_ingest_monitor y en el dashboard (conteos, filtros). Proponer el cambio mínimo para que el dashboard no cambie de comportamiento (por ejemplo mapear 'empty' a 'succeeded' en el monitor), sin aplicarlo.
+Read , lines 270 to 350
+Completed with input: {
+  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4/src/main_v4.py",
+  "view_range": [
+    270,
+    350
+  ]
+}
 
-Pruebas: simular con dobles (sin BigQuery ni Kubernetes reales) los casos: Job con marca EMPTY_FILE, Job exitoso normal, error al leer el pod. Mostrar el resultado de cada uno.
+Read 
+Completed with input: {
+  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-monitor/src/monitor.py"
+}
 
-Entregar el diff. No hacer commit ni push.
+Read 
+Completed with input: {
+  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-monitor/src/alert_teams.py"
+}
+
+Ran terminal command: cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener; git status --short; git branch --show-current; cat loy-sfc-listener-v4/k8s/worker-deployment.yaml; grep -rniE "rbac|kind: Role|serviceAccount|pods" --include=*.yaml --include=*.md --include=*.sh . 
+Tool execution failed with exit code 1
+
+Ran terminal command: cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4; cat jobs/template_v4.yaml Dockerfile.listener Dockerfile.main; cat requirements.listener.txt; cat sql/create_tables_v4.sql | sed -n 50,100p
+
+Search for `status|succeeded|sfc_ingest_monitor|vw_sfc|ingest_history`
+
+Read , lines 40 to 150
+Completed with input: {
+  "path": "/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-monitor/README.md",
+  "view_range": [
+    40,
+    150
+  ]
+}
+
+Edit 
+
+Edit 
+
+Edit 
+
+Edit 
+
+Edit 
+
+Edit 
+
+Edit 
+
+Edit 
+
+Edit 
+
+Edit 
+
+Edit 
+
+Create 
+
+Ran terminal command: python3 -B /Users/rolrodrigueza/.copilot/session-state/9f184f93-2d06-4b92-a713-80288ef895eb/files/sim_empty.py; echo "exit=$?"; cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener; git status --short; git --no-pager diff
+
+El estado `empty` ya está implementado y se muestra en Teams como "⚠️ File empty". No hice commit ni push, y no toqué el monitor.
+
+## Antes de desplegar
+- **Permisos de Kubernetes (no verificado):** el worker ahora necesita listar pods. `worker-deployment.yaml` no define `serviceAccountName` y no vi RBAC en el repo. Sin permiso, todo seguiría registrándose como `succeeded`, solo con un aviso en el log. Puedes comprobarlo así:
+  ```
+  kubectl auth can-i list pods -n loy-tactical-processing --as=system:serviceaccount:loy-tactical-processing:default
+  ```
+- **Job existente ya `succeeded`:** ahí `process_message` no llama a `update_history`. Lo borra, limpia BigQuery y crea un Job nuevo, que sí pasa por la detección. No cambié ese flujo.
+
+## Diff
+Los cambios están en:
+- `main_v4.py`: escribe la marca `EMPTY_FILE`.
+- `worker_v4.py`: nueva función `resolve_success_status`, usada en los dos puntos que registraban `succeeded`.
+- `listener_v4.py`: ícono, mapeo, filtro de completados recientes y prioridad `succeeded` > `empty` > último estado.
+- `create_tables_v4.sql`: solo el comentario de la columna `status`.
+
+El diff completo está en la salida de `git diff` de arriba.
+
+## Pruebas con dobles
+Cada caso se probó con un Job nuevo y con un Job activo existente. En todos hubo un ACK, ningún NACK y una llamada a `update_last_processed`.
+
+| Caso | Estado registrado | Resultado |
+|---|---|---|
+| Job con marca `EMPTY_FILE` | `empty` | OK |
+| Job exitoso normal | `succeeded` | OK |
+| Error al leer el pod (403) | `succeeded`, con log | OK |
+| Pod ya no existe | `succeeded`, con log | OK |
+
+También pasaron la escritura de la marca (correcta y fallida, ambas con exit 0) y la tarjeta de Teams. La consulta SQL modificada no la ejecuté contra BigQuery. El script es `sim_empty.py`.
+
+## Comportamiento a decidir
+Como pediste que `empty` se trate como `succeeded`, también es "pegajoso" durante el día:
+- Si llega un archivo vacío y luego una corrección para la misma fecha **falla**, la tarjeta seguirá mostrando "File empty". Si prefieres ver el fallo, se cambia en la consulta de `get_today_status`.
+- Si una fecha ya estaba `succeeded` y su reproceso viene vacío, el worker borra antes los datos de esa fecha, pero la tarjeta sigue mostrando "Succeeded". El borrado ya ocurría antes de este cambio.
+
+## Otros usos de los estados
+| Lugar | ¿Revisar? |
+|---|---|
+| `monitor.py` | Sí, ver abajo |
+| `README del monitor` (tabla de estados y SQL de la vista) | Solo si decides mostrar `empty` |
+| `alert_teams.py` | No, solo filtra `failed` |
+| `reprocesar.py` | Opcional: usa el estado de Kubernetes, así que un vacío cuenta como éxito |
+
+`get_in_progress_files` e `is_new_file` no se ven afectados. `has_news` no existe en el código.
+
+## Monitor
+`monitor.py` toma el registro más reciente del día por país e interfaz, convierte `queued` en `pending` y deja pasar el resto. Sin cambios, con `empty`:
+- **Tabla y vista:** según el SQL del README, `vw_sfc_ingest_monitor` mostraría `empty` sin ícono.
+- **Dashboard:** aparecería una fila o segmento nuevo sin color asignado, y bajaría el conteo de `succeeded`. Los filtros por fecha y país seguirían igual.
+- **Diferencia con Teams:** el monitor no aplica la prioridad del listener, así que ambos pueden mostrar estados distintos.
+
+El cambio mínimo para que el dashboard se comporte como hoy, **sin aplicar**, es:
+```python
+'status': {'queued': 'pending', 'empty': 'succeeded'}.get(status, status),
+```
+Si lo aplicas, despliégalo antes o junto con el worker. El worker va en la imagen del listener, y la marca en la imagen `loy_sfc_v4_main`, así que hay que reconstruir ambas.
