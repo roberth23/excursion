@@ -1,15 +1,7 @@
-select
-  file_date, trim(codtran) as codtran, trim(fectrx) as fectrx, trim(local) as local,
-  trim(terminal) as terminal, trim(numref) as numref, trim(tipdev) as tipdev,
-  trim(codproducto) as codproducto, trim(descproducto) as descproducto,
-  safe_cast(trim(codproducto) as int64) >= 20015000 as codproducto_completo
-from `fif-loy-cl-datalake-prod.raw_loy_cl_oys_prd.sodimac`
-where file_date = '2026-12-28'
-  and trim(codtran) = '000030'
-qualify row_number() over(partition by (safe_cast(trim(codproducto) as int64) >= 20015000) order by numref) = 1;
-
-
-file_date	codtran	fectrx	local	terminal	numref	tipdev	codproducto	descproducto	codproducto_completo
-2026-12-28	000030	20261217	000745	000066	000065139728	T	00��ž0000000000200	000000000020015443	
-2026-12-28	000030	20261228	000012	000016	000064175505	T	000000000000200153	000000000020015341	false
-2026-12-28	000030	20261217	000727	000070	000064836182	P	000000000020015897	000000000020015897	true
+SELECT numref, codtran, local, terminal, codcajero, numbol, codproducto, descproducto, numref,
+       TO_HEX(CAST(codcajero AS BYTES)) AS hex_codcajero,
+       TO_HEX(CAST(numbol AS BYTES)) AS hex_numbol,
+       LENGTH(codcajero) AS len_codcajero, LENGTH(numbol) AS len_numbol
+FROM `fif-loy-cl-datalake-prod.raw_loy_cl_oys_prd.sodimac`
+WHERE file_date = '2026-12-28'
+  AND numref IN ('000064175505', '000065139728')
