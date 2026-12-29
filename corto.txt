@@ -7,3 +7,10 @@ from `fif-loy-cl-datalake-prod.raw_loy_cl_oys_prd.sodimac`
 where file_date between '2026-12-26' and '2026-12-28'
 group by 1
 order by 1;
+
+
+Row	codtran	filas	con_descripcion	sku_20015000_o_mas
+1	000001	10567	10567	10567
+2	000030	546	546	273
+3	000247	3687	3687	0
+4	000404	16	16	0
