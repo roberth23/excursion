@@ -20,13 +20,19 @@ kubectl logs job/NOMBRE_DEL_JOB -n loy-tactical-processing --tail=30
 kubectl get jobs -n loy-tactical-processing | grep loy-cross-sfc-monitor
 ```
 
-Avísame cuando tengas las salidas. El estado ⚠️ File empty solo lo podremos ver de punta a punta con un archivo vacío real. Si no llega ninguno antes, lo más probable es que sea el feriado del 1 de enero.
+Avísame cuando tengas las salidas. El estado ⚠️ File empty solo lo podremos ver de punta a punta con un archivo vacío real. 
 
 
-        'pending':   '🔵 Pending',
-        'running':   '🔄 Running',
-        'succeeded': '✅ Succeeded',
-        'failed':    '❌ Failed',
-        'empty':     '⚠️ File empty',
-        'no_file':   '⚫ No file',
-        'error':     '❌ Error',
+Si no llega ninguno antes, lo más probable es que sea el feriado del 1 de enero.
+
+
+
+🔵 Pending: en cola, esperando que arranque
+🔄 Running: cargando ahora
+✅ Succeeded: cargado correctamente
+❌ Failed: el archivo llegó pero la carga falló
+⚠️ File empty: el archivo llegó vacío (sin datos), no se cargó nada
+⚫ No file: hoy no llegó archivo
+❌ Error: el listener no pudo conectarse al SFTP o no pudo publicar el archivo (no llegó a procesarse)
+
+git commit -m "Estado File empty en Teams, marca EMPTY_FILE en job, monitor cuenta empty como succeeded, reprocesar sin CSV"
