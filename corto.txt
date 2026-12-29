@@ -1,1 +1,5 @@
-SA=$(kubectl get deploy loy-sfc-v4-worker -n loy-tactical-processing -o jsonpath='{.spec.template.spec.serviceAccountName}'); SA=${SA:-default}; echo "SA=$SA"; kubectl auth can-i get pods -n loy-tactical-processing --as=system:serviceaccount:loy-tactical-processing:$SA; kubectl auth can-i list pods -n loy-tactical-processing --as=system:serviceaccount:loy-tactical-processing:$SA
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % SA=$(kubectl get deploy loy-sfc-v4-worker -n loy-tactical-processing -o jsonpath='{.spec.template.spec.serviceAccountName}'); SA=${SA:-default}; echo "SA=$SA"; kubectl auth can-i get pods -n loy-tactical-processing --as=system:serviceaccount:loy-tactical-processing:$SA; kubectl auth can-i list pods -n loy-tactical-processing --as=system:serviceaccount:loy-tactical-processing:$SA
+SA=default
+yes
+yes
+rolrodrigueza@CLDPGD2Y4JNF49 Downloads % 
