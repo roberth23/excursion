@@ -1,27 +1,8 @@
-Con lo que vimos, `loy-listener` no hace nada útil:
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl patch cronjob loy-listener -n loy-tactical-processing -p '{"spec":{"suspend":true}}'
 
-- Lee los parámetros, filtra archivos y falla al intentar mandar el reporte al webhook (`Connection reset by peer`). Eso pasa antes de lanzar ningún Job.
-- En la lista de Jobs no hay ninguno de ingesta SFC fuera del V4. Solo están los de NPS (`nps-canje` y `nps-cartera`, de sus propios CronJobs) y el monitor.
-- Todos los CronJobs de ingesta viejos están suspendidos.
+cronjob.batch/loy-listener patched
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get cronjob loy-listener -n loy-tactical-processing
 
-Lo suspendemos, que es reversible:
-
-1. Suspende:
-
-```
-kubectl patch cronjob loy-listener -n loy-tactical-processing -p '{"spec":{"suspend":true}}'
-```
-
-2. Confirma que quedó en `SUSPEND True`:
-
-```
-kubectl get cronjob loy-listener -n loy-tactical-processing
-```
-
-Si algo se rompe, lo reactivas con:
-
-```
-kubectl patch cronjob loy-listener -n loy-tactical-processing -p '{"spec":{"suspend":false}}'
-```
-
-Con la suspensión no se borra nada. Si en una semana no hay novedades, ya decides si lo eliminas.
+NAME           SCHEDULE       SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+loy-listener   0 8-21 * * *   True      0        57m             700d
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
