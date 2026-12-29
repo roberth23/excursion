@@ -1,16 +1,41 @@
-Corre estos después de las 17:00, para el listener V4.
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get jobs -n loy-tactical-processing | grep loy-sfc-v4-listener
 
-1. Lista los Jobs del listener:
+loy-sfc-v4-listener-1798570800                   1/1           40s        61m
+loy-sfc-v4-listener-1798572600                   1/1           36s        30m
+loy-sfc-v4-listener-1798574400                   1/1           41s        52s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl logs job/loy-sfc-v4-listener-1798574400  -n loy-tactical-processing --tail=30
 
-```
-kubectl get jobs -n loy-tactical-processing | grep loy-sfc-v4-listener
-```
+############################################################
+  Listener 4.0 Start — 2026-12-29 17:00:23
+############################################################
 
-2. Mira el log del más reciente. Reemplaza `NOMBRE_DEL_JOB` por el nombre que salga en el paso 1:
+============================================================
+  [CL] Iniciando procesamiento
+============================================================
+  [CL] 28 interfaces activas cargadas desde BQ
+  📤 Enviando a Teams (CL)...
+  📬 Teams response (CL): 202
+  [CL] Procesamiento finalizado — 28 interfaces evaluadas
 
-```
-kubectl logs job/NOMBRE_DEL_JOB -n loy-tactical-processing --tail=30
-```
+============================================================
+  [CO] Iniciando procesamiento
+============================================================
+  [CO] 19 interfaces activas cargadas desde BQ
+  [CO] Sin novedades — no se envía alerta a Teams
+  [CO] Procesamiento finalizado — 19 interfaces evaluadas
+
+============================================================
+  [PE] Iniciando procesamiento
+============================================================
+  [PE] 24 interfaces activas cargadas desde BQ
+  [PE] Sin novedades — no se envía alerta a Teams
+  [PE] Procesamiento finalizado — 24 interfaces evaluadas
+
+############################################################
+  Listener 4.0 Finished — 2026-12-29 17:00:51
+############################################################
+
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
 
 Y después de las 17:30, para el monitor:
 
