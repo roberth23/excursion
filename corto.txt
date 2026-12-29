@@ -1,21 +1,47 @@
-Las tres imágenes ya están en `:latest`. En el paso 4 solo aparece `loy-log-cleaner-v2-1798495200`, que no es de SFC. No hay ningún Job de SFC en proceso, así que es buen momento para reiniciar el worker.
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:latest gcr.io/fif-loy-cross-development/loy_sfc_monitor:test
 
-1. Reinicia el worker:
+[+] Building 3.8s (1/1) FINISHED                                                                                                                                                                        
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_monitor                                                                                                                            3.8s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test
 
-```
-kubectl rollout restart deployment/loy-sfc-v4-worker -n loy-tactical-processing
-```
+[+] Building 4.0s (1/1) FINISHED                                                                                                                                                                        
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_main                                                                                                                            4.0s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:test
 
-2. Espera a que termine el reinicio:
+[+] Building 4.6s (1/1) FINISHED                                                                                                                                                                        
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_listener                                                                                                                        4.6s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get jobs -n loy-tactical-processing | grep " 0/1"
 
-```
-kubectl rollout status deployment/loy-sfc-v4-worker -n loy-tactical-processing
-```
+loy-log-cleaner-v2-1798495200                    0/1           21h        21h
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl rollout restart deployment/loy-sfc-v4-worker -n loy-tactical-processing
 
-3. Revisa que arrancó bien:
+deployment.apps/loy-sfc-v4-worker restarted
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl rollout status deployment/loy-sfc-v4-worker -n loy-tactical-processing
 
-```
-kubectl logs deployment/loy-sfc-v4-worker -n loy-tactical-processing --tail=20
-```
+Waiting for deployment "loy-sfc-v4-worker" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "loy-sfc-v4-worker" rollout to finish: 1 old replicas are pending termination...
+deployment "loy-sfc-v4-worker" successfully rolled out
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl logs deployment/loy-sfc-v4-worker -n loy-tactical-processing --tail=20
 
-Pásame la salida del paso 3.
+Found 2 pods, using pod/loy-sfc-v4-worker-844484b4b9-x22vb
+  ✅ ACK — OYS.FALABELLA [CL] procesado exitosamente
+
+  📨 Procesando mensaje 24026815269619115: [CL] OYS.PUNTOSPOINT3C — puntospoint_20261228.res.3c
+  ✅ Job loy-sfc-v4-oys-fpay-cl-2026-12-28 succeeded en 60s
+  ✅ ACK — OYS.FPAY [CL] procesado exitosamente
+
+  📨 Procesando mensaje 24028117734535631: [CL] OYS.SODIMAC — sodimac_20261228.res
+  ✅ Job creado: loy-sfc-v4-oys-puntospoint3c-cl-2026-12-28 para puntospoint_20261228.res.3c
+  ✅ Job creado: loy-sfc-v4-oys-sodimac-cl-2026-12-28 para sodimac_20261228.res
+  ✅ Job loy-sfc-v4-oys-tottus-cl-2026-12-28 succeeded en 120s
+  ✅ ACK — OYS.TOTTUS [CL] procesado exitosamente
+  ✅ Job loy-sfc-v4-oys-puntospoint3c-cl-2026-12-28 succeeded en 60s
+  ✅ ACK — OYS.PUNTOSPOINT3C [CL] procesado exitosamente
+  ✅ Job loy-sfc-v4-oys-sodimac-cl-2026-12-28 succeeded en 60s
+  ✅ ACK — OYS.SODIMAC [CL] procesado exitosamente
+
+  📨 Procesando mensaje 24022071792879321: [CL] OYS.CMPBASEDECONSUMO — cmpbasedeconsumo-28-12-2026.csv
+  ✅ Job creado: loy-sfc-v4-oys-cmpbasedeconsumo-cl-2026-12-28 para cmpbasedeconsumo-28-12-2026.csv
+  ✅ Job loy-sfc-v4-oys-cmpbasedeconsumo-cl-2026-12-28 succeeded en 90s
+  ✅ ACK — OYS.CMPBASEDECONSUMO [CL] procesado exitosamente
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
