@@ -1,75 +1,15 @@
-El worker nuevo está arriba (`loy-sfc-v4-worker-f975487bc-jlggx`, `1/1 Running`) y escuchando la suscripción, sin errores.
+El log muestra que `loy-listener` revisa el estado de los Jobs y trata de mandar un reporte a un webhook, pero falla con `Connection reset by peer`. Lo que vemos es solo el final del log. Falta ver si además crea Jobs de ingesta, porque los CronJobs viejos están suspendidos pero podrían usarse de plantilla. Eso lo muestra el inicio del log.
 
-Falta confirmar que el listener y el monitor funcionan con el código nuevo. El próximo listener corre a las 17:00 y el monitor a las 17:30.
-
-1. Pasadas las 17:00, mira que el listener corrió bien:
+1. Mira el inicio del log del pod:
 
 ```
-kubectl get jobs -n loy-tactical-processing | grep loy-sfc-v4-listener
+kubectl logs pod/loy-listener-1798570800-drf8t -n loy-tactical-processing | head -60
 ```
 
-2. Revisa el log del último. Reemplaza `NOMBRE_DEL_JOB` por el más reciente del paso 1:
+2. Revisa si alguna vez creó Jobs que no sean del V4:
 
 ```
-kubectl logs job/NOMBRE_DEL_JOB -n loy-tactical-processing --tail=30
+kubectl get jobs -n loy-tactical-processing | grep -v "loy-sfc-v4" | grep -v "loy-listener-" | grep -v log-cleaner
 ```
 
-3. Pasadas las 17:30, haz lo mismo con el monitor:
-
-```
-kubectl get jobs -n loy-tactical-processing | grep loy-cross-sfc-monitor
-```
-
-Avísame cuando tengas las salidas. 
-
-
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get jobs -n loy-tactical-processing | grep "loy-listener-"
-
-loy-listener-1798563600                          1/1           42s        172m
-loy-listener-1798567200                          1/1           47s        112m
-loy-listener-1798570800                          1/1           78s        52m
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl logs job/NOMBRE_DEL_JOB -n loy-listener-1798570800  --tail=40
-Error from server (Forbidden): jobs.batch "NOMBRE_DEL_JOB" is forbidden: User "system:serviceaccount:default:rolrodrigueza" cannot get resource "jobs" in API group "batch" in the namespace "loy-listener-1798570800"
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl logs job/loy-listener-1798570800    -n loy-tactical-processing --tail=40
-Found 2 pods, using pod/loy-listener-1798570800-drf8t
-  File "/usr/local/lib/python3.8/site-packages/urllib3/connection.py", line 730, in connect
-    sock_and_verified = _ssl_wrap_socket_and_match_hostname(
-  File "/usr/local/lib/python3.8/site-packages/urllib3/connection.py", line 909, in _ssl_wrap_socket_and_match_hostname
-    ssl_sock = ssl_wrap_socket(
-  File "/usr/local/lib/python3.8/site-packages/urllib3/util/ssl_.py", line 469, in ssl_wrap_socket
-    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls, server_hostname)
-  File "/usr/local/lib/python3.8/site-packages/urllib3/util/ssl_.py", line 513, in _ssl_wrap_socket_impl
-    return ssl_context.wrap_socket(sock, server_hostname=server_hostname)
-  File "/usr/local/lib/python3.8/ssl.py", line 500, in wrap_socket
-    return self.sslsocket_class._create(
-  File "/usr/local/lib/python3.8/ssl.py", line 1040, in _create
-    self.do_handshake()
-  File "/usr/local/lib/python3.8/ssl.py", line 1309, in do_handshake
-    self._sslobj.do_handshake()
-urllib3.exceptions.ProtocolError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))
-
-During handling of the above exception, another exception occurred:
-
-Traceback (most recent call last):
-  File "listener.py", line 236, in <module>
-    main()
-  File "listener.py", line 231, in main
-    match_targets_and_run_jobs(cl_targets,co_targets,pe_targets)
-  File "listener.py", line 191, in match_targets_and_run_jobs
-    jobs_to_run_cl = check_k8_jobs_status(cl_targets,cl_webhook)
-  File "listener.py", line 183, in check_k8_jobs_status
-    send_report(df_report.to_markdown(),webhook)
-  File "listener.py", line 224, in send_report
-    response = requests.post(slack_webhook, json=payload)
-  File "/usr/local/lib/python3.8/site-packages/requests/api.py", line 115, in post
-    return request("post", url, data=data, json=json, **kwargs)
-  File "/usr/local/lib/python3.8/site-packages/requests/api.py", line 59, in request
-    return session.request(method=method, url=url, **kwargs)
-  File "/usr/local/lib/python3.8/site-packages/requests/sessions.py", line 589, in request
-    resp = self.send(prep, **send_kwargs)
-  File "/usr/local/lib/python3.8/site-packages/requests/sessions.py", line 703, in send
-    r = adapter.send(request, **kwargs)
-  File "/usr/local/lib/python3.8/site-packages/requests/adapters.py", line 682, in send
-    raise ConnectionError(err, request=request)
-requests.exceptions.ConnectionError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
+Pásame ambas salidas. Con eso sabemos si solo reporta o si también lanza cargas.
