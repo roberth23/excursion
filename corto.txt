@@ -1,36 +1,31 @@
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:latest
+El listener quedó construido como `:test`. La imagen `main` también necesita su copia de seguridad, porque `:latest` ya trae la corrección de archivos vacíos y no queremos volver a una versión anterior a eso. Después preparamos el monitor.
 
-[+] Building 3.8s (1/1) FINISHED                                                                                                                                                                        
- => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_listener                                                                                                                        3.8s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx build --platform linux/amd64 -f Dockerfile.listener -t gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:test --push .
+1. Copia de seguridad de `main` y del monitor:
 
-[+] Building 55.6s (16/16) FINISHED                                                                                                                                                docker:desktop-linux
- => [internal] load build definition from Dockerfile.listener                                                                                                                                      0.0s
- => => transferring dockerfile: 827B                                                                                                                                                               0.0s
- => [internal] load metadata for docker.io/library/python:3.11-slim                                                                                                                                0.6s
- => [internal] load .dockerignore                                                                                                                                                                  0.0s
- => => transferring context: 2B                                                                                                                                                                    0.0s
- => [ 1/10] FROM docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d                                                                        0.0s
- => => resolve docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d                                                                          0.0s
- => [internal] load build context                                                                                                                                                                  3.1s
- => => transferring context: 389.41MB                                                                                                                                                              3.0s
- => CACHED [ 2/10] WORKDIR /app                                                                                                                                                                    0.0s
- => CACHED [ 3/10] RUN apt-get update && apt-get install -y --no-install-recommends     gcc     libffi-dev     && rm -rf /var/lib/apt/lists/*                                                      0.0s
- => [ 4/10] COPY requirements.listener.txt .                                                                                                                                                       0.5s
- => [ 5/10] RUN pip install --no-cache-dir -r requirements.listener.txt                                                                                                                           20.8s
- => [ 6/10] COPY src/listener_v4.py .                                                                                                                                                              0.0s 
- => [ 7/10] COPY src/worker_v4.py .                                                                                                                                                                0.0s 
- => [ 8/10] COPY src/worker_migracion.py .                                                                                                                                                         0.0s 
- => [ 9/10] COPY src/utils/ utils/                                                                                                                                                                 0.0s 
- => [10/10] COPY jobs/ jobs/                                                                                                                                                                       0.9s 
- => exporting to image                                                                                                                                                                            29.6s 
- => => exporting layers                                                                                                                                                                            6.6s
- => => exporting manifest sha256:8e3cdff4ce916528c2c1d9fd39d5d6b734bd25839618d6ad77b496429c189c15                                                                                                  0.0s
- => => exporting config sha256:0f24381952a8407bb6eb69c3bdd8a809c7ac08a20fa3605971affb6ce6173e02                                                                                                    0.0s
- => => exporting attestation manifest sha256:8ed3e13ef371756e5dd5a0cf33d2bab3cc35bf2f310acceda706f1a217ba84e5                                                                                      0.0s
- => => exporting manifest list sha256:8d98e2d4768c05a85a38e2c8d0584ff6148f3f90630705acb95ecd78a8592636                                                                                             0.0s
- => => naming to gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:test                                                                                                                         0.0s
- => => pushing layers                                                                                                                                                                             20.2s
- => => pushing manifest for gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:test@sha256:8d98e2d4768c05a85a38e2c8d0584ff6148f3f90630705acb95ecd78a8592636                                      2.7s
- => [auth] fif-loy-cross-development/gcr.io/loy_sfc_v4_listener:pull fif-loy-cross-development/loy_sfc_v4_listener:pull,push token for gcr.io                                                      0.0s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % 
+```
+docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest
+```
+
+```
+docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_monitor:latest
+```
+
+2. Entra a la carpeta del monitor y confirma que ahí está el Dockerfile:
+
+```
+cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-monitor
+```
+
+```
+ls
+```
+
+Si no existe esa carpeta, dime dónde está.
+
+3. Construye el monitor como `:test`:
+
+```
+docker buildx build --platform linux/amd64 -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:test --push .
+```
+
+Pásame la salida del paso 2 y la del 3. Con eso pasamos a promover las tres imágenes.
