@@ -1,6 +1,9 @@
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get jobs -n loy-tactical-processing | grep loy-cross-sfc-monitor
-
-loy-cross-sfc-monitor-1798569000                 1/1           46s        129m
-loy-cross-sfc-monitor-1798572600                 1/1           32s        69m
-loy-cross-sfc-monitor-1798576200                 1/1           42s        9m44s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
+select
+  file_date,
+  trim(codtran) as codtran,
+  count(*) as filas,
+  countif(safe_cast(trim(montocmr) as float64) > 0) as con_montocmr
+from `fif-loy-cl-datalake-prod.raw_loy_cl_oys_prd.sodimac`
+where file_date >= '2026-12-20'
+group by 1, 2
+order by 1, 2;
