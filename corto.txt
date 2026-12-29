@@ -1,31 +1,13 @@
-El listener quedó construido como `:test`. La imagen `main` también necesita su copia de seguridad, porque `:latest` ya trae la corrección de archivos vacíos y no queremos volver a una versión anterior a eso. Después preparamos el monitor.
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest
 
-1. Copia de seguridad de `main` y del monitor:
+[+] Building 4.8s (1/1) FINISHED                                                                                                                                                                        
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_main                                                                                                                            4.8s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_monitor:latest
 
-```
-docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest
-```
+[+] Building 3.8s (1/1) FINISHED                                                                                                                                                                        
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_monitor                                                                                                                            3.8s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-monitor
 
-```
-docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_monitor:latest
-```
-
-2. Entra a la carpeta del monitor y confirma que ahí está el Dockerfile:
-
-```
-cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-monitor
-```
-
-```
-ls
-```
-
-Si no existe esa carpeta, dime dónde está.
-
-3. Construye el monitor como `:test`:
-
-```
-docker buildx build --platform linux/amd64 -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:test --push .
-```
-
-Pásame la salida del paso 2 y la del 3. Con eso pasamos a promover las tres imágenes.
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % ls
+Dockerfile                      README.md                       loy-cross-sfc-monitor.yaml      requirements.txt                src
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
