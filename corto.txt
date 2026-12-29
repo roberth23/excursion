@@ -1,1 +1,16 @@
-En loy-sfc-monitor/src/monitor.py aplicar el cambio mínimo que propusiste para que el estado 'empty' del historial se registre como 'succeeded' en sfc_ingest_monitor: 'status': {'queued': 'pending', 'empty': 'succeeded'}.get(status, status). No tocar nada más del monitor ni alert_teams.py. Mostrar el diff, sin commit ni push.
+Edit 
+
+Ran terminal command: cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener; python3 -c "import ast; ast.parse(open('loy-sfc-monitor/src/monitor.py').read()); m={'queued':'pending','empty':'succeeded'}; print({s: m.get(s,s) for s in ['queued','empty','succeeded','failed','no_file']})"; git status --short; git --no-pager diff -- loy-sfc-monitor
+
+Apliqué el cambio en `monitor.py`: `empty` ahora se registra como `succeeded` en `sfc_ingest_monitor`. No toqué nada más del monitor ni `alert_teams.py`, y no hice commit ni push.
+
+```diff
+-            'status':            'pending' if status == 'queued' else status,
++            'status':            {'queued': 'pending', 'empty': 'succeeded'}.get(status, status),
+```
+
+Comprobé la sintaxis del archivo y el mapeo por separado (`empty` → `succeeded`, `queued` → `pending`, el resto igual). No ejecuté el monitor contra BigQuery.
+
+- **Despliegue:** publica la imagen del monitor antes o junto con la del worker, para que `empty` no llegue a verse en el dashboard.
+- **Lo que se ve en cada lado:** un archivo vacío saldrá como "File empty" en Teams y como `succeeded` en el dashboard, con `rows_loaded` vacío.
+- **Sigue pendiente:** comprobar que el worker tenga permiso para listar pods. Sin él, los archivos vacíos se seguirán registrando como `succeeded`.
