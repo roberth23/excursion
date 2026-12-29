@@ -1,38 +1,17 @@
-rolrodrigueza@CLDPGD2Y4JNF49 Downloads % cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4
+Salió `EMPTY_FILE`, así que la parte del Job funciona.
 
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx build --platform linux/amd64 -f Dockerfile.main -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test --push .
+Ahora la imagen del listener y el worker (es la misma imagen). Primero guardamos la copia de seguridad de la actual y después construimos `:test`. Todavía no toca producción.
 
-[+] Building 10.4s (13/13) FINISHED                                                                                                                                                docker:desktop-linux
- => [internal] load build definition from Dockerfile.main                                                                                                                                          0.0s
- => => transferring dockerfile: 708B                                                                                                                                                               0.0s
- => [internal] load metadata for docker.io/library/python:3.11-slim                                                                                                                                1.3s
- => [internal] load .dockerignore                                                                                                                                                                  0.0s
- => => transferring context: 2B                                                                                                                                                                    0.0s
- => [1/7] FROM docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d                                                                          0.0s
- => => resolve docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d                                                                          0.0s
- => [internal] load build context                                                                                                                                                                  0.0s
- => => transferring context: 39.76kB                                                                                                                                                               0.0s
- => CACHED [2/7] WORKDIR /app                                                                                                                                                                      0.0s
- => CACHED [3/7] RUN apt-get update && apt-get install -y --no-install-recommends     gcc     libffi-dev     && rm -rf /var/lib/apt/lists/*                                                        0.0s
- => CACHED [4/7] COPY requirements.main.txt .                                                                                                                                                      0.0s
- => CACHED [5/7] RUN pip install --no-cache-dir -r requirements.main.txt                                                                                                                           0.0s
- => [6/7] COPY src/main_v4.py .                                                                                                                                                                    0.0s
- => [7/7] COPY src/utils/ utils/                                                                                                                                                                   0.0s
- => exporting to image                                                                                                                                                                             9.0s
- => => exporting layers                                                                                                                                                                            0.0s
- => => exporting manifest sha256:a35fb267e20229a165b7ccb595a8d1890da2d157cf217d0920f820a635ffafcf                                                                                                  0.0s
- => => exporting config sha256:12a2c87b79959e036ec6edf448a07364454c1b13df4f1fb3d12a4e185c8545e0                                                                                                    0.0s
- => => exporting attestation manifest sha256:7a635099caed6df1764b597d90fe9a72799676cfd6a883ec6030244ef1db626f                                                                                      0.0s
- => => exporting manifest list sha256:84884f2e7455daeed28e35ab7f262c68c3771369f34cd1de11162bdf1e5a6acd                                                                                             0.0s
- => => naming to gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test                                                                                                                             0.0s
- => => pushing layers                                                                                                                                                                              5.3s
- => => pushing manifest for gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test@sha256:84884f2e7455daeed28e35ab7f262c68c3771369f34cd1de11162bdf1e5a6acd                                          3.6s
- => [auth] fif-loy-cross-development/gcr.io/loy_sfc_v4_main:pull fif-loy-cross-development/loy_sfc_v4_main:pull,push token for gcr.io                                                              0.0s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % kubectl delete job test-vacio-recevenr-pe -n loy-tactical-processing --ignore-not-found
+1. Copia de seguridad de la imagen actual:
 
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % kubectl apply -f /tmp/test_vacio.json
-job.batch/test-vacio-recevenr-pe created
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % kubectl get pod -l job-name=test-vacio-recevenr-pe -n loy-tactical-processing -o jsonpath='{.items[0].status.containerStatuses[0].state.terminated.message}'
+```
+docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:latest
+```
 
-EMPTY_FILE%                                                                                                                                                                                             
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % 
+2. Construye `:test`. Sigues en la misma carpeta, `loy-sfc-listener-v4`:
+
+```
+docker buildx build --platform linux/amd64 -f Dockerfile.listener -t gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:test --push .
+```
+
+3. Para la imagen del monitor necesito la ruta de su carpeta. ¿Está en `/Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-monitor`? Pásame la salida del paso 2 y esa ruta.
