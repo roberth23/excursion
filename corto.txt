@@ -22,17 +22,14 @@ kubectl get jobs -n loy-tactical-processing | grep loy-cross-sfc-monitor
 
 Avísame cuando tengas las salidas. El estado ⚠️ File empty solo lo podremos ver de punta a punta con un archivo vacío real. 
 
+Sí se puede, y lo más seguro es suspenderlo en vez de borrarlo. Así queda guardado y se reactiva en cualquier momento.
 
-Si no llega ninguno antes, lo más probable es que sea el feriado del 1 de enero.
+Primero hay que identificarlo bien, porque no quiero suspender el CronJob equivocado:
 
+1. Lista los CronJobs del namespace:
 
+```
+kubectl get cronjobs -n loy-tactical-processing
+```
 
-🔵 Pending: en cola, esperando que arranque
-🔄 Running: cargando ahora
-✅ Succeeded: cargado correctamente
-❌ Failed: el archivo llegó pero la carga falló
-⚠️ File empty: el archivo llegó vacío (sin datos), no se cargó nada
-⚫ No file: hoy no llegó archivo
-❌ Error: el listener no pudo conectarse al SFTP o no pudo publicar el archivo (no llegó a procesarse)
-
-git commit -m "Estado File empty en Teams, marca EMPTY_FILE en job, monitor cuenta empty como succeeded, reprocesar sin CSV"
+2. Pásame la salida y dime cuál es el listener 1. Con eso te doy el comando exacto para suspenderlo. Antes de suspenderlo, revisaremos que ningún otro proceso dependa de él, por ejemplo que no tenga interfaces activas.
