@@ -1,29 +1,16 @@
-Las tres imágenes ya están en `:test` con sus copias de seguridad. Ahora las promovemos a `:latest`, en este orden: monitor, `main` y listener. Esto ya toca producción, pero es seguro porque el worker sigue con el código viejo hasta que lo reinicies.
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:latest gcr.io/fif-loy-cross-development/loy_sfc_monitor:test
 
-Corre los comandos desde cualquier carpeta:
+[+] Building 3.8s (1/1) FINISHED                                                                                                                                                                        
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_monitor                                                                                                                            3.8s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test
 
-1. Monitor:
+[+] Building 4.0s (1/1) FINISHED                                                                                                                                                                        
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_main                                                                                                                            4.0s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:test
 
-```
-docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:latest gcr.io/fif-loy-cross-development/loy_sfc_monitor:test
-```
+[+] Building 4.6s (1/1) FINISHED                                                                                                                                                                        
+ => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_listener                                                                                                                        4.6s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get jobs -n loy-tactical-processing | grep " 0/1"
 
-2. Main:
-
-```
-docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test
-```
-
-3. Listener y worker:
-
-```
-docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:test
-```
-
-4. Antes de reiniciar el worker, mira qué Jobs están corriendo. Reiniciarlo corta lo que esté en proceso:
-
-```
-kubectl get jobs -n loy-tactical-processing | grep " 0/1"
-```
-
-Pásame la salida del paso 4. Con eso decidimos si reiniciamos el worker ahora o esperamos a que terminen.
+loy-log-cleaner-v2-1798495200                    0/1           21h        21h
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
