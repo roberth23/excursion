@@ -1,17 +1,12 @@
 select
-  trim(codtran) as codtran,
-  count(*) as filas,
-  count(distinct concat(trim(fectrx), trim(local), trim(terminal), trim(numref))) as devoluciones_distintas,
-  countif(safe_cast(trim(codproducto) as int64) >= 20015000) as con_sku_pp,
-  countif(trim(tipdev) = 'T') as total,
-  countif(trim(tipdev) = 'P') as parcial
+  trim(codproducto) as codproducto,
+  trim(descproducto) as descproducto,
+  trim(tipdev) as tipdev,
+  count(*) as filas
 from `fif-loy-cl-datalake-prod.raw_loy_cl_oys_prd.sodimac`
 where file_date between '2026-12-26' and '2026-12-28'
-  and trim(codtran) in ('000030', '000404')
-group by 1
-order by 1;
-
-
-Row	codtran	filas	devoluciones_distintas	con_sku_pp	total	parcial
-1	000030	546	546	273	113	433
-2	000404	16	16	0	16	0
+  and trim(codtran) = '000030'
+  and (safe_cast(trim(codproducto) as int64) < 20015000 or safe_cast(trim(codproducto) as int64) is null)
+group by 1, 2, 3
+order by filas desc
+limit 20;
