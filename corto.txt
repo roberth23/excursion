@@ -21,3 +21,12 @@ kubectl get jobs -n loy-tactical-processing | grep loy-cross-sfc-monitor
 ```
 
 Avísame cuando tengas las salidas. El estado ⚠️ File empty solo lo podremos ver de punta a punta con un archivo vacío real. Si no llega ninguno antes, lo más probable es que sea el feriado del 1 de enero.
+
+
+        'pending':   '🔵 Pending',
+        'running':   '🔄 Running',
+        'succeeded': '✅ Succeeded',
+        'failed':    '❌ Failed',
+        'empty':     '⚠️ File empty',
+        'no_file':   '⚫ No file',
+        'error':     '❌ Error',
