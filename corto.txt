@@ -1,16 +1,21 @@
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:latest gcr.io/fif-loy-cross-development/loy_sfc_monitor:test
+Las tres imágenes ya están en `:latest`. En el paso 4 solo aparece `loy-log-cleaner-v2-1798495200`, que no es de SFC. No hay ningún Job de SFC en proceso, así que es buen momento para reiniciar el worker.
 
-[+] Building 3.8s (1/1) FINISHED                                                                                                                                                                        
- => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_monitor                                                                                                                            3.8s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test
+1. Reinicia el worker:
 
-[+] Building 4.0s (1/1) FINISHED                                                                                                                                                                        
- => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_main                                                                                                                            4.0s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:test
+```
+kubectl rollout restart deployment/loy-sfc-v4-worker -n loy-tactical-processing
+```
 
-[+] Building 4.6s (1/1) FINISHED                                                                                                                                                                        
- => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_listener                                                                                                                        4.6s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get jobs -n loy-tactical-processing | grep " 0/1"
+2. Espera a que termine el reinicio:
 
-loy-log-cleaner-v2-1798495200                    0/1           21h        21h
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
+```
+kubectl rollout status deployment/loy-sfc-v4-worker -n loy-tactical-processing
+```
+
+3. Revisa que arrancó bien:
+
+```
+kubectl logs deployment/loy-sfc-v4-worker -n loy-tactical-processing --tail=20
+```
+
+Pásame la salida del paso 3.
