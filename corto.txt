@@ -1,16 +1,33 @@
-Edit 
+El cambio del monitor está bien: es solo esa línea. Y lo que dice Copilot de que está pendiente el permiso para listar pods ya lo confirmamos antes: la cuenta del worker (`default`) tiene `get` y `list` de pods en `yes`.
 
-Ran terminal command: cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener; python3 -c "import ast; ast.parse(open('loy-sfc-monitor/src/monitor.py').read()); m={'queued':'pending','empty':'succeeded'}; print({s: m.get(s,s) for s in ['queued','empty','succeeded','failed','no_file']})"; git status --short; git --no-pager diff -- loy-sfc-monitor
+Vamos por pasos, empezando por la imagen `main`, que se puede probar sin afectar producción.
 
-Apliqué el cambio en `monitor.py`: `empty` ahora se registra como `succeeded` en `sfc_ingest_monitor`. No toqué nada más del monitor ni `alert_teams.py`, y no hice commit ni push.
+1. Entra a la carpeta del repo y construye `:test`:
 
-```diff
--            'status':            'pending' if status == 'queued' else status,
-+            'status':            {'queued': 'pending', 'empty': 'succeeded'}.get(status, status),
+```
+cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-listener-v4
 ```
 
-Comprobé la sintaxis del archivo y el mapeo por separado (`empty` → `succeeded`, `queued` → `pending`, el resto igual). No ejecuté el monitor contra BigQuery.
+```
+docker buildx build --platform linux/amd64 -f Dockerfile.main -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test --push .
+```
 
-- **Despliegue:** publica la imagen del monitor antes o junto con la del worker, para que `empty` no llegue a verse en el dashboard.
-- **Lo que se ve en cada lado:** un archivo vacío saldrá como "File empty" en Teams y como `succeeded` en el dashboard, con `rows_loaded` vacío.
-- **Sigue pendiente:** comprobar que el worker tenga permiso para listar pods. Sin él, los archivos vacíos se seguirán registrando como `succeeded`.
+2. Lanza el Job de prueba con el archivo vacío del 25. Reutiliza el `/tmp/test_vacio.json` que generamos antes, que ya apunta a `:test`:
+
+```
+kubectl delete job test-vacio-recevenr-pe -n loy-tactical-processing --ignore-not-found
+```
+
+```
+kubectl apply -f /tmp/test_vacio.json
+```
+
+3. Cuando el Job pase a `1/1` (unos 45 segundos), lee la marca que dejó en el pod:
+
+```
+kubectl get pod -l job-name=test-vacio-recevenr-pe -n loy-tactical-processing -o jsonpath='{.items[0].status.containerStatuses[0].state.terminated.message}'
+```
+
+Debe imprimir `EMPTY_FILE`. Si sale, la parte del Job funciona.
+
+Este Job de prueba no pasa por el worker, así que no toca el historial ni el marcador. Pásame la salida del paso 3. Después seguimos con la imagen del listener y el worker, y la del monitor.
