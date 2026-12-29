@@ -10,3 +10,8 @@ where file_date between '2026-12-26' and '2026-12-28'
   and trim(codtran) in ('000030', '000404')
 group by 1
 order by 1;
+
+
+Row	codtran	filas	devoluciones_distintas	con_sku_pp	total	parcial
+1	000030	546	546	273	113	433
+2	000404	16	16	0	16	0
