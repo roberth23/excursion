@@ -1,19 +1,23 @@
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get pods -n loy-tactical-processing | grep loy-sfc-v4-worker
+El worker nuevo está arriba (`loy-sfc-v4-worker-f975487bc-jlggx`, `1/1 Running`) y escuchando la suscripción, sin errores.
 
-loy-sfc-v4-worker-f975487bc-jlggx                      1/1     Running     0          112s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl logs NOMBRE_DEL_POD -n loy-tactical-processing --tail=20
+Falta confirmar que el listener y el monitor funcionan con el código nuevo. El próximo listener corre a las 17:00 y el monitor a las 17:30.
 
-Error from server (NotFound): pods "NOMBRE_DEL_POD" not found
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl logs loy-sfc-v4-worker-f975487bc-jlggx    -n loy-tactical-processing --tail=20
+1. Pasadas las 17:00, mira que el listener corrió bien:
 
-/usr/local/lib/python3.11/site-packages/google/api_core/_python_version_support.py:273: FutureWarning: You are using a Python version (3.11.18) which Google will stop supporting in new releases of google.api_core once it reaches its end of life (2027-10-24). Please upgrade to the latest Python version, or at least Python 3.12, to continue receiving updates for google.api_core past that date.
-  warnings.warn(message, FutureWarning)
+```
+kubectl get jobs -n loy-tactical-processing | grep loy-sfc-v4-listener
+```
 
-############################################################
-  Worker 4.0 Start — max_concurrent_jobs: 3
-  Suscripción: loy-sfc-v4-ingest-sub
-############################################################
+2. Revisa el log del último. Reemplaza `NOMBRE_DEL_JOB` por el más reciente del paso 1:
 
-  Worker escuchando en projects/fif-loy-cross-development/subscriptions/loy-sfc-v4-ingest-sub...
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
+```
+kubectl logs job/NOMBRE_DEL_JOB -n loy-tactical-processing --tail=30
+```
 
+3. Pasadas las 17:30, haz lo mismo con el monitor:
+
+```
+kubectl get jobs -n loy-tactical-processing | grep loy-cross-sfc-monitor
+```
+
+Avísame cuando tengas las salidas. El estado ⚠️ File empty solo lo podremos ver de punta a punta con un archivo vacío real. Si no llega ninguno antes, lo más probable es que sea el feriado del 1 de enero.
