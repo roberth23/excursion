@@ -1,8 +1,23 @@
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl patch cronjob loy-listener -n loy-tactical-processing -p '{"spec":{"suspend":true}}'
+Corre estos después de las 17:00, para el listener V4.
 
-cronjob.batch/loy-listener patched
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get cronjob loy-listener -n loy-tactical-processing
+1. Lista los Jobs del listener:
 
-NAME           SCHEDULE       SUSPEND   ACTIVE   LAST SCHEDULE   AGE
-loy-listener   0 8-21 * * *   True      0        57m             700d
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
+```
+kubectl get jobs -n loy-tactical-processing | grep loy-sfc-v4-listener
+```
+
+2. Mira el log del más reciente. Reemplaza `NOMBRE_DEL_JOB` por el nombre que salga en el paso 1:
+
+```
+kubectl logs job/NOMBRE_DEL_JOB -n loy-tactical-processing --tail=30
+```
+
+Y después de las 17:30, para el monitor:
+
+3. Lista los Jobs del monitor:
+
+```
+kubectl get jobs -n loy-tactical-processing | grep loy-cross-sfc-monitor
+```
+
+Pásame las salidas. Si en el paso 2 sale un error de pod o de nombre, usa el nombre completo del Job tal como aparece en la primera columna del paso 1.
