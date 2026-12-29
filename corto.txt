@@ -23,72 +23,21 @@ kubectl get jobs -n loy-tactical-processing | grep loy-cross-sfc-monitor
 Avísame cuando tengas las salidas. 
 
 
+El que sigue activo es `loy-listener` (`0 8-21 * * *`, `SUSPEND False`, corrió hace 50 min). Los listeners 2 y 3 (`loy-listener-v2`, `loy-listener-v3-qa-sp`) y los ingest viejos ya están suspendidos. El V4 es `loy-sfc-v4-listener`, y ese no se toca.
 
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get cronjobs -n loy-tactical-processing
-NAME                                  SCHEDULE            SUSPEND   ACTIVE   LAST SCHEDULE   AGE
-loy-cl-nps-canje                      00 19 * * *         False     0        50m             4y53d
-loy-cl-nps-cartera                    00 20 * * *         False     0        23h             4y53d
-loy-cl-oys-cmpbasedeconsumo-ingest    00 19 * * *         True      0        715d            3y45d
-loy-cl-oys-provision-cupon-ingest     50 08 * * *         True      0        700d            2y307d
-loy-cl-oys-res-falabella-ingest       00 12 * * *         True      0        694d            3y171d
-loy-cl-oys-res-fpay-ingest            00 12 * * *         True      0        694d            3y171d
-loy-cl-oys-res-puntospoint3c-ingest   45 13 * * *         True      0        694d            3y171d
-loy-cl-oys-res-sodimac-ingest         00 12 * * *         True      0        694d            3y171d
-loy-cl-oys-res-tottus-ingest          00 12 * * *         True      0        694d            3y171d
-loy-cl-oys-saldogiftconvenio-ingest   00 07 * * *         True      0        700d            3y78d
-loy-cl-sfc-2798-freporte-ingest       00 19 * * *         True      0        3y192d          4y37d
-loy-cl-sfc-2806-freporte-ingest       00 09 * * *         True      0        694d            4y37d
-loy-cl-sfc-campos-eventos-ingest      00 21 * * MON-FRI   True      0        714d            3y347d
-loy-cl-sfc-canjdiar-ingest            35 08 * * *         True      0        694d            4y37d
-loy-cl-sfc-catprodps-ingest           30 10 * * *         True      0        707d            4y37d
-loy-cl-sfc-cevenerr-ingest            20 14 * * *         True      0        187d            195d
-loy-cl-sfc-conceptos-ingest           30 21 * * *         True      0        2y9d            3y347d
-loy-cl-sfc-eventos-ingest             30 20 * * MON-FRI   True      0        714d            3y347d
-loy-cl-sfc-fdesglos-ingest            00 17 * * *         True      0        715d            4y37d
-loy-cl-sfc-fimpextr-ingest            30 11 * * *         True      0        694d            4y37d
-loy-cl-sfc-fnovpunt-ingest            00 09 * * *         True      0        694d            4y37d
-loy-cl-sfc-hismovim-ingest            00 13 * * *         True      0        700d            4y37d
-loy-cl-sfc-movdiaev-ingest            35 08 * * *         True      0        694d            3y27d
-loy-cl-sfc-recevenr-ingest            30 10 * * *         True      0        694d            3y60d
-loy-co-nps-canje                      45 20 * * *         False     0        23h             4y53d
-loy-co-nps-cartera                    45 20 * * *         False     0        23h             4y53d
-loy-co-oys-provision-cupon-ingest     30 08 * * *         True      0        700d            2y25d
-loy-co-oys-res-falabella-ingest       02 12 * * *         True      0        700d            2y26d
-loy-co-oys-res-fpay-ingest            04 12 * * *         True      0        700d            2y26d
-loy-co-oys-res-puntospoint3c-ingest   06 15 * * *         True      0        700d            2y26d
-loy-co-sfc-2798-freporte-ingest       00 19 * * *         True      0        3y192d          4y42d
-loy-co-sfc-2806-freporte-ingest       50 09 * * *         True      0        694d            4y42d
-loy-co-sfc-campos-eventos-ingest      00 21 * * MON-FRI   True      0        714d            3y340d
-loy-co-sfc-canjdiar-ingest            50 09 * * *         True      0        694d            4y42d
-loy-co-sfc-catprodps-ingest           30 12 * * *         True      0        707d            4y42d
-loy-co-sfc-conceptos-ingest           30 21 * * MON-FRI   True      0        714d            3y340d
-loy-co-sfc-eventos-ingest             30 20 * * MON-FRI   True      0        714d            3y340d
-loy-co-sfc-fdesglos-ingest            00 17 * * *         True      0        715d            4y38d
-loy-co-sfc-fimpextr-ingest            00 12 * * *         True      0        700d            4y42d
-loy-co-sfc-fnovpunt-ingest            50 09 * * *         True      0        694d            4y42d
-loy-co-sfc-hismovim-ingest            00 13 * * *         True      0        699d            4y42d
-loy-co-sfc-movdiaev-ingest            50 09 * * *         True      0        694d            4y42d
-loy-co-sfc-recevenr-ingest            30 13 * * *         True      0        700d            2y139d
-loy-cross-sfc-monitor                 30 * * * *          False     0        20m             193d
-loy-listener                          0 8-21 * * *        False     0        50m             700d
-loy-listener-v2                       00 05-23 * * *      True      0        160d            187d
-loy-listener-v3-qa-sp                 00 05-23 * * *      True      0        104d            175d
-loy-log-cleaner                       00 22 * * *         False     0        21h             630d
-loy-log-cleaner-v2                    00 22 * * *         False     0        21h             195d
-loy-pe-nps-canje                      00 20 * * *         False     0        23h             4y53d
-loy-pe-nps-cartera                    00 20 * * *         False     0        23h             4y53d
-loy-pe-sfc-2798-freporte-ingest       30 17 * * *         True      0        3y192d          4y37d
-loy-pe-sfc-2806-freporte-ingest       10 11 * * *         True      0        694d            4y37d
-loy-pe-sfc-campos-eventos-ingest      00 22 * * MON-FRI   True      0        <none>          3y268d
-loy-pe-sfc-canjdiar-ingest            10 11 * * *         True      0        694d            4y37d
-loy-pe-sfc-catprodps-ingest           30 12 * * *         True      0        707d            2y219d
-loy-pe-sfc-conceptos-ingest           30 21 * * MON-FRI   True      0        714d            3y268d
-loy-pe-sfc-eventos-ingest             30 21 * * MON-FRI   True      0        <none>          3y268d
-loy-pe-sfc-fdesglos-ingest            00 17 * * *         True      0        715d            4y37d
-loy-pe-sfc-fimpextr-ingest            00 12 * * *         True      0        700d            4y38d
-loy-pe-sfc-fnovpunt-ingest            10 11 * * *         True      0        694d            4y37d
-loy-pe-sfc-hismovim-ingest            00 13 * * *         True      0        700d            4y37d
-loy-pe-sfc-movdiaev-ingest            10 11 * * *         True      0        694d            4y37d
-loy-pe-sfc-recevenr-ingest            30 13 * * *         True      0        700d            2y139d
-loy-sfc-v4-listener                   0,30 5-23 * * *     False     0        20m             164d
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
+Antes de suspenderlo, confirmemos que de verdad no hace nada:
+
+1. Busca sus Jobs recientes:
+
+```
+kubectl get jobs -n loy-tactical-processing | grep "loy-listener-"
+```
+
+2. Mira el log del más reciente. Reemplaza `NOMBRE_DEL_JOB` por el que salga en el paso 1:
+
+```
+kubectl logs job/NOMBRE_DEL_JOB -n loy-tactical-processing --tail=40
+```
+
+Pásame ambas salidas. Si el log confirma que no procesa nada, te doy el comando para suspenderlo. Es reversible con `suspend: false`.
+
