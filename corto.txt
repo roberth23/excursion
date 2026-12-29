@@ -1,40 +1,29 @@
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest
+Las tres imágenes ya están en `:test` con sus copias de seguridad. Ahora las promovemos a `:latest`, en este orden: monitor, `main` y listener. Esto ya toca producción, pero es seguro porque el worker sigue con el código viejo hasta que lo reinicies.
 
-[+] Building 4.8s (1/1) FINISHED                                                                                                                                                                        
- => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_v4_main                                                                                                                            4.8s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:rollback-20261229 gcr.io/fif-loy-cross-development/loy_sfc_monitor:latest
+Corre los comandos desde cualquier carpeta:
 
-[+] Building 3.8s (1/1) FINISHED                                                                                                                                                                        
- => [internal] pushing gcr.io/fif-loy-cross-development/loy_sfc_monitor                                                                                                                            3.8s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-listener-v4 % cd /Users/rolrodrigueza/Documents/repos/Listeners/loy-cross-sfc-listener/loy-sfc-monitor
+1. Monitor:
 
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % ls
-Dockerfile                      README.md                       loy-cross-sfc-monitor.yaml      requirements.txt                src
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % docker buildx build --platform linux/amd64 -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:test --push .
+```
+docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_monitor:latest gcr.io/fif-loy-cross-development/loy_sfc_monitor:test
+```
 
-[+] Building 20.3s (12/12) FINISHED                                                                                                                                                docker:desktop-linux
- => [internal] load build definition from Dockerfile                                                                                                                                               0.0s
- => => transferring dockerfile: 217B                                                                                                                                                               0.0s
- => [internal] load metadata for docker.io/library/python:3.11-slim                                                                                                                                0.9s
- => [internal] load .dockerignore                                                                                                                                                                  0.0s
- => => transferring context: 2B                                                                                                                                                                    0.0s
- => [1/6] FROM docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d                                                                          0.0s
- => => resolve docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d                                                                          0.0s
- => [internal] load build context                                                                                                                                                                  0.0s
- => => transferring context: 9.56kB                                                                                                                                                                0.0s
- => CACHED [2/6] WORKDIR /app                                                                                                                                                                      0.0s
- => [3/6] COPY requirements.txt .                                                                                                                                                                  0.0s
- => [4/6] RUN pip install --no-cache-dir -r requirements.txt                                                                                                                                       8.2s
- => [5/6] COPY src/ ./src/                                                                                                                                                                         0.0s 
- => [6/6] WORKDIR /app/src                                                                                                                                                                         0.0s 
- => exporting to image                                                                                                                                                                            11.1s 
- => => exporting layers                                                                                                                                                                            1.1s 
- => => exporting manifest sha256:576b22c6863cdfa33ab56b659833b45cfac5f5628db47bec78e68f649d6d4ec1                                                                                                  0.0s 
- => => exporting config sha256:98c92f75214b486fe3de2022bfc4af0ef8f71ea7bc95da6e5381e3d6b39ae9dc                                                                                                    0.0s 
- => => exporting attestation manifest sha256:2f00e0fb7c031b27bdc4b590cdb3f188cb69e5ba821d6ef64200458100bf3957                                                                                      0.0s
- => => exporting manifest list sha256:b7362a56f5db80c1707a25eb4629339277fecbceec071dd11672fe880f25553f                                                                                             0.0s
- => => naming to gcr.io/fif-loy-cross-development/loy_sfc_monitor:test                                                                                                                             0.0s
- => => pushing layers                                                                                                                                                                              6.9s
- => => pushing manifest for gcr.io/fif-loy-cross-development/loy_sfc_monitor:test@sha256:b7362a56f5db80c1707a25eb4629339277fecbceec071dd11672fe880f25553f                                          3.0s
- => [auth] fif-loy-cross-development/gcr.io/loy_sfc_monitor:pull fif-loy-cross-development/loy_sfc_monitor:pull,push token for gcr.io                                                              0.0s
-rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
+2. Main:
+
+```
+docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_main:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_main:test
+```
+
+3. Listener y worker:
+
+```
+docker buildx imagetools create -t gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:latest gcr.io/fif-loy-cross-development/loy_sfc_v4_listener:test
+```
+
+4. Antes de reiniciar el worker, mira qué Jobs están corriendo. Reiniciarlo corta lo que esté en proceso:
+
+```
+kubectl get jobs -n loy-tactical-processing | grep " 0/1"
+```
+
+Pásame la salida del paso 4. Con eso decidimos si reiniciamos el worker ahora o esperamos a que terminen.
