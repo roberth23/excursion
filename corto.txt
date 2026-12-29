@@ -1,5 +1,24 @@
-rolrodrigueza@CLDPGD2Y4JNF49 Downloads % SA=$(kubectl get deploy loy-sfc-v4-worker -n loy-tactical-processing -o jsonpath='{.spec.template.spec.serviceAccountName}'); SA=${SA:-default}; echo "SA=$SA"; kubectl auth can-i get pods -n loy-tactical-processing --as=system:serviceaccount:loy-tactical-processing:$SA; kubectl auth can-i list pods -n loy-tactical-processing --as=system:serviceaccount:loy-tactical-processing:$SA
-SA=default
-yes
-yes
-rolrodrigueza@CLDPGD2Y4JNF49 Downloads % 
+Contexto: en la imagen loy_sfc_v4_main, main_v4.py ya termina con exit 0 sin cargar nada cuando el archivo viene vacío (función exit_empty_file). Hoy el worker lo registra como 'succeeded' y Teams lo muestra en verde. Se quiere un estado propio 'empty', mostrado en Teams como "⚠️ File empty".
+
+Cambios pedidos:
+
+1. main_v4.py: en exit_empty_file, antes de sys.exit(0), escribir en /dev/termination-log el texto "EMPTY_FILE" (dentro de try/except; si falla la escritura, ignorar y seguir con el exit 0). No cambiar nada más ni el template del Job (el terminationMessagePath por defecto ya es /dev/termination-log).
+
+2. worker_v4.py: en todos los lugares donde, tras terminar un Job con éxito, se llama a update_history con 'succeeded' (incluido el caso en que process_message encuentra un Job existente ya succeeded), detectar si el Job terminó por archivo vacío:
+   - listar los pods del Job con el label job-name=<job_name> en el namespace (CoreV1Api) y leer container_statuses[].state.terminated.message del contenedor;
+   - si el mensaje (strip) empieza con "EMPTY_FILE", registrar el estado 'empty' en vez de 'succeeded' en ingest_history_listener_v4;
+   - si hay cualquier error al leer el pod, o el pod ya no existe, registrar 'succeeded' como hoy (nunca fallar por esto) y dejar un log.
+   En ambos casos se mantiene el ACK del mensaje y la llamada a update_last_processed, igual que con 'succeeded'. No cambiar el esquema de la tabla.
+
+3. listener_v4.py: soportar el estado 'empty':
+   - en el diccionario de íconos de send_teams_alert agregar 'empty': '⚠️ File empty';
+   - en get_today_status, mapear 'empty' a 'empty' (hoy mapea queued→running, failed→failed, etc.);
+   - en get_recent_completions y en cualquier consulta o lógica que filtre por ('succeeded','failed','queued') o use has_news, incluir 'empty' tratándolo como un estado terminal (como succeeded);
+   - revisar que get_in_progress_files y is_new_file no se vean afectados.
+   Buscar en todo el repo otros usos de los estados 'succeeded'/'failed' y listar cuáles habría que revisar.
+
+4. Monitor (carpeta del monitor, monitor.py y alert_teams.py): SOLO REVISAR, NO MODIFICAR. Informar cómo transforma el status de ingest_history_listener_v4 al status de sfc_ingest_monitor y cómo se vería un status 'empty' en vw_sfc_ingest_monitor y en el dashboard (conteos, filtros). Proponer el cambio mínimo para que el dashboard no cambie de comportamiento (por ejemplo mapear 'empty' a 'succeeded' en el monitor), sin aplicarlo.
+
+Pruebas: simular con dobles (sin BigQuery ni Kubernetes reales) los casos: Job con marca EMPTY_FILE, Job exitoso normal, error al leer el pod. Mostrar el resultado de cada uno.
+
+Entregar el diff. No hacer commit ni push.
