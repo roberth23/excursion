@@ -1,15 +1,19 @@
-El reinicio terminó bien, pero el log puede ser del pod viejo. El mensaje dice "Found 2 pods", así que uno todavía se estaba apagando. Esos mensajes son del 28-Dic de Chile y se procesaron normal.
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get pods -n loy-tactical-processing | grep loy-sfc-v4-worker
 
-1. Mira cuál es el pod nuevo:
+loy-sfc-v4-worker-f975487bc-jlggx                      1/1     Running     0          112s
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl logs NOMBRE_DEL_POD -n loy-tactical-processing --tail=20
 
-```
-kubectl get pods -n loy-tactical-processing | grep loy-sfc-v4-worker
-```
+Error from server (NotFound): pods "NOMBRE_DEL_POD" not found
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl logs loy-sfc-v4-worker-f975487bc-jlggx    -n loy-tactical-processing --tail=20
 
-2. Cuando quede un solo pod `1/1 Running`, revisa su log. Reemplaza `NOMBRE_DEL_POD` por el que aparece en el paso 1:
+/usr/local/lib/python3.11/site-packages/google/api_core/_python_version_support.py:273: FutureWarning: You are using a Python version (3.11.18) which Google will stop supporting in new releases of google.api_core once it reaches its end of life (2027-10-24). Please upgrade to the latest Python version, or at least Python 3.12, to continue receiving updates for google.api_core past that date.
+  warnings.warn(message, FutureWarning)
 
-```
-kubectl logs NOMBRE_DEL_POD -n loy-tactical-processing --tail=20
-```
+############################################################
+  Worker 4.0 Start — max_concurrent_jobs: 3
+  Suscripción: loy-sfc-v4-ingest-sub
+############################################################
 
-Pásame ambas salidas.
+  Worker escuchando en projects/fif-loy-cross-development/subscriptions/loy-sfc-v4-ingest-sub...
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
+
