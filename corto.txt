@@ -1,15 +1,77 @@
-El log muestra que `loy-listener` revisa el estado de los Jobs y trata de mandar un reporte a un webhook, pero falla con `Connection reset by peer`. Lo que vemos es solo el final del log. Falta ver si además crea Jobs de ingesta, porque los CronJobs viejos están suspendidos pero podrían usarse de plantilla. Eso lo muestra el inicio del log.
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl logs pod/loy-listener-1798570800-drf8t -n loy-tactical-processing | head -60
 
-1. Mira el inicio del log del pod:
+Listener Start...
+Getting ingest parameters from GCP-BQ...
+Parameters gotten...
+Filtering files by date for CL...
+Filtering files by date for CO...
+Filtering files by date for PE...
+Files filtered...
+Matching target to run jobs...
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connectionpool.py", line 789, in urlopen
+    response = self._make_request(
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connectionpool.py", line 490, in _make_request
+    raise new_e
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connectionpool.py", line 466, in _make_request
+    self._validate_conn(conn)
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connectionpool.py", line 1095, in _validate_conn
+    conn.connect()
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connection.py", line 730, in connect
+    sock_and_verified = _ssl_wrap_socket_and_match_hostname(
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connection.py", line 909, in _ssl_wrap_socket_and_match_hostname
+    ssl_sock = ssl_wrap_socket(
+  File "/usr/local/lib/python3.8/site-packages/urllib3/util/ssl_.py", line 469, in ssl_wrap_socket
+    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls, server_hostname)
+  File "/usr/local/lib/python3.8/site-packages/urllib3/util/ssl_.py", line 513, in _ssl_wrap_socket_impl
+    return ssl_context.wrap_socket(sock, server_hostname=server_hostname)
+  File "/usr/local/lib/python3.8/ssl.py", line 500, in wrap_socket
+    return self.sslsocket_class._create(
+  File "/usr/local/lib/python3.8/ssl.py", line 1040, in _create
+    self.do_handshake()
+  File "/usr/local/lib/python3.8/ssl.py", line 1309, in do_handshake
+    self._sslobj.do_handshake()
+ConnectionResetError: [Errno 104] Connection reset by peer
 
-```
-kubectl logs pod/loy-listener-1798570800-drf8t -n loy-tactical-processing | head -60
-```
+During handling of the above exception, another exception occurred:
 
-2. Revisa si alguna vez creó Jobs que no sean del V4:
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.8/site-packages/requests/adapters.py", line 667, in send
+    resp = conn.urlopen(
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connectionpool.py", line 843, in urlopen
+    retries = retries.increment(
+  File "/usr/local/lib/python3.8/site-packages/urllib3/util/retry.py", line 474, in increment
+    raise reraise(type(error), error, _stacktrace)
+  File "/usr/local/lib/python3.8/site-packages/urllib3/util/util.py", line 38, in reraise
+    raise value.with_traceback(tb)
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connectionpool.py", line 789, in urlopen
+    response = self._make_request(
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connectionpool.py", line 490, in _make_request
+    raise new_e
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connectionpool.py", line 466, in _make_request
+    self._validate_conn(conn)
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connectionpool.py", line 1095, in _validate_conn
+    conn.connect()
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connection.py", line 730, in connect
+    sock_and_verified = _ssl_wrap_socket_and_match_hostname(
+  File "/usr/local/lib/python3.8/site-packages/urllib3/connection.py", line 909, in _ssl_wrap_socket_and_match_hostname
+    ssl_sock = ssl_wrap_socket(
+  File "/usr/local/lib/python3.8/site-packages/urllib3/util/ssl_.py", line 469, in ssl_wrap_socket
+    ssl_sock = _ssl_wrap_socket_impl(sock, context, tls_in_tls, server_hostname)
+  File "/usr/local/lib/python3.8/site-packages/urllib3/util/ssl_.py", line 513, in _ssl_wrap_socket_impl
+    return ssl_context.wrap_socket(sock, server_hostname=server_hostname)
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % kubectl get jobs -n loy-tactical-processing | grep -v "loy-sfc-v4" | grep -v "loy-listener-" | grep -v log-cleaner
 
-```
-kubectl get jobs -n loy-tactical-processing | grep -v "loy-sfc-v4" | grep -v "loy-listener-" | grep -v log-cleaner
-```
-
-Pásame ambas salidas. Con eso sabemos si solo reporta o si también lanza cargas.
+NAME                                             COMPLETIONS   DURATION   AGE
+loy-cl-nps-canje-1798484400                      1/1           39s        24h
+loy-cl-nps-canje-1798570800                      1/1           40s        55m
+loy-cl-nps-cartera-1798488000                    1/1           62s        23h
+loy-co-nps-canje-1798490700                      1/1           16s        23h
+loy-co-nps-cartera-1798490700                    1/1           12s        23h
+loy-cross-sfc-monitor-1798565400                 1/1           34s        145m
+loy-cross-sfc-monitor-1798569000                 1/1           46s        85m
+loy-cross-sfc-monitor-1798572600                 1/1           32s        25m
+loy-pe-nps-canje-1798488000                      1/1           61s        23h
+loy-pe-nps-cartera-1798488000                    1/1           54s        23h
+test-vacio-recevenr-pe                           1/1           16s        28m
+rolrodrigueza@CLDPGD2Y4JNF49 loy-sfc-monitor % 
