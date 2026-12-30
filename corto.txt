@@ -1,8 +1,4 @@
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % LC_ALL=C grep -a "000065139728" SODIMAC_20261228.RES | cut -c57-90 | xxd
-00000000: 3035 3133 3937 3238 3030 efbf bdef bfbd  0513972800......
-00000010: c5be 3030 3030 3030 3030 3030 3230 3030  ..00000000002000
-00000020: 3030 3030 3233 300a                      0000230.
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % LC_ALL=C grep -a "000064175505" SODIMAC_20261228.RES | cut -c57-90
-0417550500000000000020015300001500
-rolrodrigueza@CLDPGD2Y4JNF49 ~ % 
-
+en el RES de Sodimac, las reversas P+P (codtran 000030) vienen con el campo CODPRODUCTO mal formado en cerca de la mitad de los casos (273 de 546 entre el 26 y el 28-dic). Trae un prefijo 00, a veces caracteres ilegibles, y el SKU queda cortado. Ejemplos del 28-dic:
+• numref 000064175505 (local 12, terminal 16): viene 000000000000200153, el SKU real es 000000000020015341.
+• numref 000065139728 (local 745, terminal 66): viene con caracteres ilegibles y el SKU cortado, el real es 000000000020015443.
+El SKU completo sí viene bien en la descripción del producto. 
